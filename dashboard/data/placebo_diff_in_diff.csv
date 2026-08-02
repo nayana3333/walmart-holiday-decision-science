@@ -1,0 +1,2 @@
+treatment_store,control_stores,n_obs,did_estimate,did_p_value,did_ci_lower,did_ci_upper,r_squared,caveat
+7,"16,9,29,15,25",858,50082.961920,0.375870,-60766.547623,160932.471464,0.024822,Illustrative retrospective placebo DiD using historical holiday flags as the event; not a real markdown pilot outcome.

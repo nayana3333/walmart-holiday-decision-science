@@ -6,7 +6,8 @@
 
 [![Python 3.13](https://img.shields.io/badge/Python-3.13-0B1D33?logo=python&logoColor=white)](https://www.python.org/)
 [![SQL](https://img.shields.io/badge/SQL-SQLite-0E7C7B?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Tests](https://img.shields.io/badge/tests-7%20passing-0E7C7B)](tests/test_pipeline.py)
+[![Tests](https://img.shields.io/badge/tests-16%20passing-0E7C7B)](tests/test_pipeline.py)
+[![License: MIT](https://img.shields.io/badge/license-MIT-51606F)](LICENSE)
 [![Forecast MAPE](https://img.shields.io/badge/aggregate%20MAPE-1.87%25-C97F0A)](dashboard/data/forecast_metrics.csv)
 [![Source](https://img.shields.io/badge/source-Kaggle%20Walmart-51606F)](data/Walmart.csv)
 
@@ -15,7 +16,8 @@
 [Explore the dashboard](dashboard/Walmart_Dashboard.html) ·
 [Read the decision brief](docs/ONE_PAGER.pdf) ·
 [Review the methodology](docs/METHODOLOGY.md) ·
-[Inspect QA evidence](docs/QA_NOTES.md)
+[Inspect QA evidence](docs/QA_NOTES.md) ·
+[Read the pilot design](docs/PILOT_DESIGN.md)
 
 </div>
 
@@ -35,7 +37,8 @@ flowchart LR
     A["Walmart.csv<br/>6,435 store-weeks"] --> B["SQLite + SQL<br/>quality and reporting layer"]
     B --> C["Statistical validation<br/>tests, bootstrap CIs, OLS"]
     C --> D["Forecast evaluation<br/>20-week time holdout"]
-    D --> E["Decision dashboard<br/>6 analytical views"]
+    D --> G["Pilot design<br/>matched controls, power analysis"]
+    G --> E["Decision dashboard<br/>6 analytical views"]
     E --> F["Controlled pilot<br/>Store 7, not auto-rollout"]
 ```
 
@@ -63,6 +66,7 @@ The work goes beyond descriptive charts by connecting each technical step to a b
 | Regression | Store-level HC3-robust OLS and pooled store fixed effects | Measures conditional macro associations with fit diagnostics |
 | Forecasting | Seasonal-naive baseline versus feature OLS | Tests whether complexity improves future-period accuracy |
 | Model evaluation | Chronological 20-week holdout, MAPE and RMSE | Avoids shuffled time-series validation and benchmark-free claims |
+| Causal pilot design | Matched-control selection, parallel-trends placebo check, retrospective DiD, power analysis | Makes the "controlled pilot" recommendation testable instead of asserted |
 | Communication | Six-tab dashboard and one-page decision brief | Translates uncertainty into an executive recommendation |
 | Engineering QA | Independent recomputation, DOM/data contracts, fresh-clone test | Makes every headline claim traceable and repeatable |
 
@@ -103,6 +107,20 @@ No random shuffle is used. The seasonal baseline is retained even when OLS wins 
 > [!NOTE]
 > Feature OLS uses observed macro values in the historical holdout. A live deployment would require macro forecasts or scenarios.
 
+## Causal pilot design
+
+The README and methodology recommend a controlled pilot at Store 7 with matched comparison stores. `analysis/causal_pilot_design.py` makes that concrete instead of leaving it as a stated intention:
+
+| Step | Result |
+|---|---|
+| Matched controls | Top 5 of 44 stores by trend correlation + sales-level similarity: Stores 16, 9, 29, 15, 25 |
+| Parallel-trends check | 42 / 45 checks (5 controls x 9 eligible holiday events) hold at p >= 0.05; 3 fail, concentrated on the weakest-matched control (Store 25) |
+| Placebo DiD | Retrospective estimate using historical holiday flags as a stand-in event: not significant (p = 0.38) -- the correct result, since this is a diagnostic, not a real pilot outcome |
+| Power analysis | Detecting Store 7's observed 19.44% lift at 80% power needs ~16 flagged weeks; the data has 10 -- quantifying why no store survives multiple-comparison correction |
+
+> [!IMPORTANT]
+> The placebo DiD is a diagnostic on historical data, not a pilot result. No markdown intervention exists in this dataset. See [docs/PILOT_DESIGN.md](docs/PILOT_DESIGN.md) for the full method and caveats.
+
 ## Run it yourself
 
 ### Requirements
@@ -137,6 +155,7 @@ CSV validation and SQLite load
   -> SQL analyses and reporting views
   -> statistical tests and robust regressions
   -> forecast predictions and evaluation metrics
+  -> causal pilot design: matched controls, parallel trends, placebo DiD, power analysis
   -> dashboard data and offline HTML
   -> print-ready one-page PDF
   -> complete pytest suite
@@ -145,8 +164,8 @@ CSV validation and SQLite load
 Expected final output:
 
 ```text
-........                                                                 [100%]
-7 passed
+................                                                        [100%]
+16 passed
 Pipeline completed successfully.
 ```
 
@@ -154,10 +173,10 @@ Pipeline completed successfully.
 
 ```text
 walmart-holiday-decision-science/
-├── analysis/              # Statistical inference, regression and forecasting
+├── analysis/              # Statistical inference, regression, forecasting and pilot design
 ├── dashboard/             # Generated offline dashboard and governed CSV outputs
 ├── data/                  # Kaggle source CSV; SQLite DB is regenerated and ignored
-├── docs/                  # Methodology, QA notes and one-page hiring brief
+├── docs/                  # Methodology, QA notes, pilot design and one-page hiring brief
 ├── qa/                    # Independent result and presentation-contract checks
 ├── scripts/               # Load, orchestration, dashboard and PDF builders
 ├── sql/                   # CTE/window analyses and reporting views
@@ -180,6 +199,8 @@ Automated checks cover:
 - Statistical, regression, and forecast artifact contracts
 - Six dashboard tabs, seven chart canvases, and five populated table targets
 - Independent presentation-data and headline contracts
+- Bootstrap CI and test-selection logic verified against synthetic data with a known injected lift
+- Matched-control ranking, parallel-trends windows, and power-analysis monotonicity for the pilot design
 
 See [docs/QA_NOTES.md](docs/QA_NOTES.md) for the full evidence trail.
 
@@ -201,8 +222,10 @@ The next data investment should add SKU-level price, units, markdown depth, marg
 - [Executive one-page PDF](docs/ONE_PAGER.pdf)
 - [Technical methodology](docs/METHODOLOGY.md)
 - [Quality-assurance notes](docs/QA_NOTES.md)
+- [Causal pilot design](docs/PILOT_DESIGN.md)
 - [Forecast evaluation data](dashboard/data/forecast_metrics.csv)
 - [Statistical test data](dashboard/data/statistical_tests.csv)
+- [Matched-control and power-analysis data](dashboard/data/causal_pilot_design.csv)
 
 ## Technology
 

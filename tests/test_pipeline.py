@@ -42,7 +42,8 @@ def test_schema_types_and_analysis_outputs():
     df = source()
     assert is_integer_dtype(df.Store) and is_integer_dtype(df.Holiday_Flag)
     assert all(is_float_dtype(df[c]) for c in ["Weekly_Sales", "Fuel_Price", "CPI", "Unemployment"])
-    for name in ["statistical_tests.csv", "regression_results.csv", "forecast_predictions.csv", "forecast_metrics.csv"]:
+    for name in ["statistical_tests.csv", "regression_results.csv", "forecast_predictions.csv", "forecast_metrics.csv",
+                 "causal_pilot_design.csv", "parallel_trends_check.csv", "placebo_diff_in_diff.csv", "power_analysis.csv"]:
         path = EXPORT / name
         assert path.exists() and path.stat().st_size > 100
 

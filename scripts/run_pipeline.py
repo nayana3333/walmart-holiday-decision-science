@@ -9,7 +9,8 @@ STEPS = [
     [sys.executable, "scripts/run_all_sql.py"],
     [sys.executable, "analysis/statistical_tests.py"],
     [sys.executable, "analysis/forecast.py"],
-    # Consolidate again now that statistical/forecast files exist.
+    [sys.executable, "analysis/causal_pilot_design.py"],
+    # Consolidate again now that statistical/forecast/causal files exist.
     [sys.executable, "scripts/run_all_sql.py"],
     [sys.executable, "scripts/build_dashboard.py"],
     [sys.executable, "scripts/build_one_pager.py"],
