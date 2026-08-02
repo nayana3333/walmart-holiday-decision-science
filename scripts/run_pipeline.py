@@ -14,6 +14,7 @@ STEPS = [
     [sys.executable, "scripts/run_all_sql.py"],
     [sys.executable, "scripts/build_dashboard.py"],
     [sys.executable, "scripts/build_one_pager.py"],
+    [sys.executable, "scripts/build_excel_report.py"],
     [sys.executable, "-m", "pytest", "-q"],
 ]
 

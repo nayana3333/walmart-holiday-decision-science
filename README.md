@@ -6,7 +6,7 @@
 
 [![Python 3.13](https://img.shields.io/badge/Python-3.13-0B1D33?logo=python&logoColor=white)](https://www.python.org/)
 [![SQL](https://img.shields.io/badge/SQL-SQLite-0E7C7B?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Tests](https://img.shields.io/badge/tests-16%20passing-0E7C7B)](tests/test_pipeline.py)
+[![Tests](https://img.shields.io/badge/tests-19%20passing-0E7C7B)](tests/test_pipeline.py)
 [![License: MIT](https://img.shields.io/badge/license-MIT-51606F)](LICENSE)
 [![Forecast MAPE](https://img.shields.io/badge/aggregate%20MAPE-1.87%25-C97F0A)](dashboard/data/forecast_metrics.csv)
 [![Source](https://img.shields.io/badge/source-Kaggle%20Walmart-51606F)](data/Walmart.csv)
@@ -121,6 +121,10 @@ The README and methodology recommend a controlled pilot at Store 7 with matched 
 > [!IMPORTANT]
 > The placebo DiD is a diagnostic on historical data, not a pilot result. No markdown intervention exists in this dataset. See [docs/PILOT_DESIGN.md](docs/PILOT_DESIGN.md) for the full method and caveats.
 
+## Executive Excel workbook
+
+Not every stakeholder wants to open a Python environment or an HTML file. `scripts/build_excel_report.py` regenerates [dashboard/Walmart_Executive_Report.xlsx](dashboard/Walmart_Executive_Report.xlsx) alongside the dashboard: an Executive Summary sheet plus five data sheets (holiday impact, store segmentation, statistical tests, power analysis, forecast metrics), each with a styled header row, frozen header, autofilter, and conditional highlighting on the significance/power-adequacy flags -- built the way a business analyst would hand off a tracker, not just a data dump.
+
 ## Run it yourself
 
 ### Requirements
@@ -158,14 +162,15 @@ CSV validation and SQLite load
   -> causal pilot design: matched controls, parallel trends, placebo DiD, power analysis
   -> dashboard data and offline HTML
   -> print-ready one-page PDF
+  -> formatted Excel executive workbook
   -> complete pytest suite
 ```
 
 Expected final output:
 
 ```text
-................                                                        [100%]
-16 passed
+...................                                                     [100%]
+19 passed
 Pipeline completed successfully.
 ```
 
@@ -223,13 +228,14 @@ The next data investment should add SKU-level price, units, markdown depth, marg
 - [Technical methodology](docs/METHODOLOGY.md)
 - [Quality-assurance notes](docs/QA_NOTES.md)
 - [Causal pilot design](docs/PILOT_DESIGN.md)
+- [Executive Excel workbook](dashboard/Walmart_Executive_Report.xlsx)
 - [Forecast evaluation data](dashboard/data/forecast_metrics.csv)
 - [Statistical test data](dashboard/data/statistical_tests.csv)
 - [Matched-control and power-analysis data](dashboard/data/causal_pilot_design.csv)
 
 ## Technology
 
-`Python` · `Pandas` · `SciPy` · `Statsmodels` · `SQL` · `SQLite` · `Pytest` · `HTML` · `CSS` · `JavaScript` · `Chart.js` · `ReportLab` · `GitHub Actions`
+`Python` · `Pandas` · `SciPy` · `Statsmodels` · `SQL` · `SQLite` · `Pytest` · `HTML` · `CSS` · `JavaScript` · `Chart.js` · `ReportLab` · `openpyxl` · `Excel` · `GitHub Actions`
 
 ---
 
