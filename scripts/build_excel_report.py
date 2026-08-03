@@ -3,6 +3,9 @@ business stakeholder can filter, sort, and forward without opening a browser or 
 from __future__ import annotations
 
 import logging
+import re
+import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -13,6 +16,10 @@ from openpyxl.worksheet.worksheet import Worksheet
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "dashboard" / "data"
 OUTPUT = ROOT / "dashboard" / "Walmart_Executive_Report.xlsx"
+
+# Fixed, not datetime.now(): openpyxl stamps created/modified on every save, which would otherwise
+# make the workbook differ byte-for-byte between reproducible pipeline runs with identical data.
+BUILD_TIMESTAMP = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 HEADER_FILL = PatternFill(start_color="0B1D33", end_color="0B1D33", fill_type="solid")
 HEADER_FONT = Font(color="FFFFFF", bold=True)
@@ -69,6 +76,25 @@ def _highlight_flag_column(ws: Worksheet, df: pd.DataFrame, column_name: str) ->
         ws.cell(row=row_idx, column=col_idx).fill = GOOD_FILL if bool(value) else BAD_FILL
 
 
+def _freeze_zip_entry_timestamps(path: Path, date_time: tuple[int, int, int, int, int, int],
+                                  iso_timestamp: str) -> None:
+    """xlsx is a zip archive; each internal entry carries its own last-modified timestamp
+    independent of the workbook's created/modified XML properties -- and openpyxl's own save() call
+    re-stamps docProps/core.xml's <dcterms:modified> to datetime.now() regardless of what was set
+    beforehand. Rewriting every entry's date_time and patching that one XML value is what makes two
+    pipeline runs with identical data produce a byte-identical file.
+    """
+    with zipfile.ZipFile(path, "r") as zin:
+        entries = [(info, zin.read(info.filename)) for info in zin.infolist()]
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zout:
+        for info, data in entries:
+            info.date_time = date_time
+            if info.filename == "docProps/core.xml":
+                data = re.sub(rb"(<dcterms:(?:created|modified)[^>]*>)[^<]*(</dcterms:(?:created|modified)>)",
+                               lambda m: m.group(1) + iso_timestamp.encode() + m.group(2), data)
+            zout.writestr(info, data)
+
+
 def main() -> None:
     try:
         frames = {"Executive Summary": EXECUTIVE_SUMMARY}
@@ -85,7 +111,10 @@ def main() -> None:
                 _style_sheet(writer.sheets[sheet_name], df)
             for sheet_name, column_name in FLAG_COLUMNS.items():
                 _highlight_flag_column(writer.sheets[sheet_name], frames[sheet_name], column_name)
+            writer.book.properties.created = BUILD_TIMESTAMP
+            writer.book.properties.modified = BUILD_TIMESTAMP
 
+        _freeze_zip_entry_timestamps(OUTPUT, (2026, 1, 1, 0, 0, 0), "2026-01-01T00:00:00Z")
         logging.info("Built executive Excel workbook (%d sheets) -> %s", len(frames), OUTPUT)
     except Exception as exc:
         logging.error("Excel workbook build failed: %s", exc)
