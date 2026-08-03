@@ -37,9 +37,10 @@ flowchart LR
     A["Walmart.csv<br/>6,435 store-weeks"] --> B["SQLite + SQL<br/>quality and reporting layer"]
     B --> C["Statistical validation<br/>tests, bootstrap CIs, OLS"]
     C --> D["Forecast evaluation<br/>20-week time holdout"]
-    D --> G["Pilot design<br/>matched controls, power analysis"]
-    G --> E["Decision dashboard<br/>6 analytical views"]
+    B --> G["Pilot design<br/>matched controls, power analysis"]
+    D --> E["Decision dashboard<br/>6 analytical views"]
     E --> F["Controlled pilot<br/>Store 7, not auto-rollout"]
+    G --> F
 ```
 
 ## Executive findings
