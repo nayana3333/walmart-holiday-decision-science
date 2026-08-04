@@ -4,14 +4,7 @@
 
 ### From 6,435 store-weeks to an evidence-qualified retail decision
 
-[![Python 3.13](https://img.shields.io/badge/Python-3.13-0B1D33?logo=python&logoColor=white)](https://www.python.org/)
-[![SQL](https://img.shields.io/badge/SQL-SQLite-0E7C7B?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Tests](https://img.shields.io/badge/tests-19%20passing-0E7C7B)](tests/test_pipeline.py)
-[![License: MIT](https://img.shields.io/badge/license-MIT-51606F)](LICENSE)
-[![Forecast MAPE](https://img.shields.io/badge/aggregate%20MAPE-1.87%25-C97F0A)](dashboard/data/forecast_metrics.csv)
-[![Source](https://img.shields.io/badge/source-Kaggle%20Walmart-51606F)](data/Walmart.csv)
-
-**Python | SQL | Statistical inference | Robust regression | Forecasting | Automated QA | Chart.js**
+[![CI](https://github.com/nayana3333/walmart-holiday-decision-science/actions/workflows/ci.yml/badge.svg)](https://github.com/nayana3333/walmart-holiday-decision-science/actions/workflows/ci.yml)
 
 [Explore the dashboard](dashboard/Walmart_Dashboard.html) ·
 [Read the decision brief](docs/ONE_PAGER.pdf) ·
@@ -54,22 +47,14 @@ flowchart LR
 | Model wins across scopes | **OLS 24 / Naive 22** | Complexity is not universally better; retain a store-specific baseline |
 | Data-quality finding | **December flag is post-Christmas** | The two flagged weeks average 7.7% below regular weeks and should not be labelled Christmas demand |
 
-## Why this is a decision-science project
+## Method
 
-The work goes beyond descriptive charts by connecting each technical step to a business decision and an evidence threshold.
-
-| Capability | Implementation | Business value |
-|---|---|---|
-| Data engineering | Validated CSV-to-SQLite load, indexes, reporting views, clear failures | Reproducible and auditable analytical base |
-| SQL analytics | CTEs, window ranking, quartiles, segmentation, governed views | Store-level prioritization and reusable BI outputs |
-| Statistical inference | Normality diagnostics, Welch/Mann-Whitney selection, 5,000-draw bootstrap CIs | Quantifies uncertainty instead of reporting lift alone |
-| Multiplicity control | Bonferroni and Benjamini-Hochberg FDR across 45 tests | Prevents nominal false positives from becoming rollout claims |
-| Regression | Store-level HC3-robust OLS and pooled store fixed effects | Measures conditional macro associations with fit diagnostics |
-| Forecasting | Seasonal-naive baseline versus feature OLS | Tests whether complexity improves future-period accuracy |
-| Model evaluation | Chronological 20-week holdout, MAPE and RMSE | Avoids shuffled time-series validation and benchmark-free claims |
-| Causal pilot design | Matched-control selection, parallel-trends placebo check, retrospective DiD, power analysis | Makes the "controlled pilot" recommendation testable instead of asserted |
-| Communication | Six-tab dashboard and one-page decision brief | Translates uncertainty into an executive recommendation |
-| Engineering QA | Independent recomputation, DOM/data contracts, fresh-clone test | Makes every headline claim traceable and repeatable |
+- **Data layer** -- CSV validated and loaded into SQLite with explicit schema checks and indexes; five SQL files (CTEs, window ranking, quartile segmentation) build the reporting layer, exposed as two governed views.
+- **Statistical testing** -- per-store and overall, a Shapiro-Wilk normality check selects between a Welch t-test and a Mann-Whitney U test; lift confidence intervals come from 5,000-draw bootstrap resampling; all 45 store-level p-values are corrected for multiple comparisons with both Bonferroni and Benjamini-Hochberg.
+- **Regression** -- store-level and pooled HC3-robust OLS (heteroskedasticity-consistent standard errors), the pooled model adding store fixed effects.
+- **Forecasting** -- a seasonal-naive baseline against a feature OLS model, scored on a strict chronological 20-week holdout (never shuffled) with MAPE and RMSE.
+- **Causal pilot design** -- matched-control selection, a parallel-trends placebo check across nine historical holiday events, an illustrative retrospective difference-in-differences, and a power analysis quantifying the sample size a real pilot would need.
+- **Reproducibility** -- independent recomputation scripts that don't import the project's own code, 19 pytest tests, and a GitHub Actions workflow that rebuilds everything from a clean clone on every push.
 
 ## Dashboard walkthrough
 
@@ -94,7 +79,7 @@ The strongest feature of this project is not a larger claim; it is a better-cali
 - After correcting 45 simultaneous store tests, **none survives Bonferroni or FDR control**.
 - Store 7 remains useful as the highest-priority **experiment candidate**, not as a confirmed causal winner.
 
-That distinction is carried consistently through the CSV outputs, dashboard labels, methodology, QA notes, and executive brief.
+That distinction is carried consistently through the CSV outputs, dashboard labels, methodology, QA notes, and executive brief. Full test results: [dashboard/data/statistical_tests.csv](dashboard/data/statistical_tests.csv).
 
 ## Forecast design
 
@@ -107,6 +92,8 @@ No random shuffle is used. The seasonal baseline is retained even when OLS wins 
 
 > [!NOTE]
 > Feature OLS uses observed macro values in the historical holdout. A live deployment would require macro forecasts or scenarios.
+
+Full results: [dashboard/data/forecast_metrics.csv](dashboard/data/forecast_metrics.csv).
 
 ## Causal pilot design
 
@@ -121,6 +108,8 @@ The README and methodology recommend a controlled pilot at Store 7 with matched 
 
 > [!IMPORTANT]
 > The placebo DiD is a diagnostic on historical data, not a pilot result. No markdown intervention exists in this dataset. See [docs/PILOT_DESIGN.md](docs/PILOT_DESIGN.md) for the full method and caveats.
+
+Full results: [dashboard/data/causal_pilot_design.csv](dashboard/data/causal_pilot_design.csv).
 
 ## Executive Excel workbook
 
@@ -182,7 +171,7 @@ walmart-holiday-decision-science/
 ├── analysis/              # Statistical inference, regression, forecasting and pilot design
 ├── dashboard/             # Generated offline dashboard and governed CSV outputs
 ├── data/                  # Kaggle source CSV; SQLite DB is regenerated and ignored
-├── docs/                  # Methodology, QA notes, pilot design and one-page hiring brief
+├── docs/                  # Methodology, QA notes, pilot design and one-page decision brief
 ├── qa/                    # Independent result and presentation-contract checks
 ├── scripts/               # Load, orchestration, dashboard and PDF builders
 ├── sql/                   # CTE/window analyses and reporting views
@@ -222,24 +211,6 @@ Run a controlled holiday-markdown pilot at Store 7 with:
 
 The next data investment should add SKU-level price, units, markdown depth, margin, inventory, and control-group information. Only then can the analysis estimate true markdown ROI or price elasticity.
 
-## Portfolio artifacts
+## Tech stack
 
-- [Interactive offline dashboard](dashboard/Walmart_Dashboard.html)
-- [Executive one-page PDF](docs/ONE_PAGER.pdf)
-- [Technical methodology](docs/METHODOLOGY.md)
-- [Quality-assurance notes](docs/QA_NOTES.md)
-- [Causal pilot design](docs/PILOT_DESIGN.md)
-- [Executive Excel workbook](dashboard/Walmart_Executive_Report.xlsx)
-- [Forecast evaluation data](dashboard/data/forecast_metrics.csv)
-- [Statistical test data](dashboard/data/statistical_tests.csv)
-- [Matched-control and power-analysis data](dashboard/data/causal_pilot_design.csv)
-
-## Technology
-
-`Python` · `Pandas` · `SciPy` · `Statsmodels` · `SQL` · `SQLite` · `Pytest` · `HTML` · `CSS` · `JavaScript` · `Chart.js` · `ReportLab` · `openpyxl` · `Excel` · `GitHub Actions`
-
----
-
-<div align="center">
-Built as a decision-science portfolio project: rigorous enough to defend technically, clear enough to present to a client, and honest enough to distinguish evidence from ambition.
-</div>
+`Python` · `Pandas` · `SciPy` · `Statsmodels` · `SQL` · `SQLite` · `Pytest` · `HTML` · `CSS` · `JavaScript` · `Chart.js` · `ReportLab` · `openpyxl` · `GitHub Actions`
