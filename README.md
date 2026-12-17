@@ -6,7 +6,8 @@
 
 [![CI](https://github.com/nayana3333/walmart-holiday-decision-science/actions/workflows/ci.yml/badge.svg)](https://github.com/nayana3333/walmart-holiday-decision-science/actions/workflows/ci.yml)
 
-[Explore the dashboard](dashboard/Walmart_Dashboard.html) ·
+[**Live dashboard**](https://nayana3333.github.io/walmart-holiday-decision-science/) ·
+[Offline copy](dashboard/Walmart_Dashboard.html) ·
 [Read the decision brief](docs/ONE_PAGER.pdf) ·
 [Review the methodology](docs/METHODOLOGY.md) ·
 [Inspect QA evidence](docs/QA_NOTES.md) ·
@@ -31,7 +32,7 @@ flowchart LR
     B --> C["Statistical validation<br/>tests, bootstrap CIs, OLS"]
     C --> D["Forecast evaluation<br/>20-week time holdout"]
     B --> G["Pilot design<br/>matched controls, power analysis"]
-    D --> E["Decision dashboard<br/>6 analytical views"]
+    D --> E["Decision dashboard<br/>7 analytical views"]
     E --> F["Controlled pilot<br/>Store 7, not auto-rollout"]
     G --> F
 ```
@@ -54,20 +55,21 @@ flowchart LR
 - **Regression** -- store-level and pooled HC3-robust OLS (heteroskedasticity-consistent standard errors), the pooled model adding store fixed effects.
 - **Forecasting** -- a seasonal-naive baseline against a feature OLS model, scored on a strict chronological 20-week holdout (never shuffled) with MAPE and RMSE.
 - **Causal pilot design** -- matched-control selection, a parallel-trends placebo check across nine historical holiday events, an illustrative retrospective difference-in-differences, and a power analysis quantifying the sample size a real pilot would need.
-- **Reproducibility** -- independent recomputation scripts that don't import the project's own code, 19 pytest tests, and a GitHub Actions workflow that rebuilds everything from a clean clone on every push.
+- **Reproducibility** -- independent recomputation scripts that don't import the project's own code, 34 pytest tests (19 pipeline and statistics checks plus 15 real-browser dashboard tests), and a GitHub Actions workflow that rebuilds everything from a clean clone, tests it, and deploys the dashboard to GitHub Pages on every push to `main`.
 
 ## Dashboard walkthrough
 
-The generated dashboard is a self-contained offline HTML file using the repository's bundled Chart.js asset.
+The dashboard is a single self-contained HTML file: Chart.js, fonts and data are inlined, so it works offline, from `file://`, and on any static host. It is published at **https://nayana3333.github.io/walmart-holiday-decision-science/**. Every view is keyboard accessible, deep-linkable (for example `#pilot`), and responsive down to phone width.
 
 | View | What it answers |
 |---|---|
-| **Executive KPI** | What happened across all 45 stores and 143 weeks? |
-| **Holiday Impact** | Which stores show lift, and how uncertain is it? |
-| **Holiday Type Breakdown** | How do the four competition-defined weeks differ? |
-| **Economic Sensitivity** | Which conditional macro associations are detectable, and how well do models fit? |
-| **Forecast & Model Evaluation** | Which model wins on unseen future weeks for each store and aggregate? |
-| **Store Recommendations** | Where is a pilot justified, directional, or unsupported? |
+| **Executive KPI** | What happened across all 45 stores and 143 weeks, and what is the decision summary? |
+| **Holiday Impact** | Which stores show lift, how uncertain is it, and which survive multiple-testing correction? |
+| **Holiday Types** | How do the four competition-defined weeks differ? |
+| **Economic Sensitivity** | Which conditional macro associations (selectable term) are detectable, and how well do models fit? |
+| **Forecast & Models** | Which model wins on unseen future weeks for each store and the aggregate? |
+| **Store Recommendations** | Where is a pilot justified, directional, or unsupported? Filter, search, sort and export CSV. |
+| **Pilot Design** | Which matched controls, how well do parallel trends hold, and how many flagged weeks would a real pilot need? |
 
 ## Statistical honesty
 
@@ -122,6 +124,7 @@ Not every stakeholder wants to open a Python environment or an HTML file. `scrip
 - Python 3.13
 - No external database server
 - No web server for the dashboard
+- Optional, for the browser tests: `python -m pip install -r requirements-dev.txt` and a Chrome or Chromium install
 
 ### Two-command setup
 
@@ -136,11 +139,7 @@ Then open:
 dashboard/Walmart_Dashboard.html
 ```
 
-On macOS/Linux, the wrapper is also available:
-
-```bash
-sh scripts/run_pipeline.sh
-```
+The pipeline is deterministic: running it twice produces byte-identical outputs.
 
 ### What the pipeline rebuilds
 
@@ -153,30 +152,36 @@ CSV validation and SQLite load
   -> dashboard data and offline HTML
   -> print-ready one-page PDF
   -> formatted Excel executive workbook
-  -> complete pytest suite
+  -> complete pytest suite (including real-browser dashboard tests when Playwright is installed)
 ```
 
-Expected final output:
+Expected final output (without Playwright the 15 browser tests are skipped and 19 run):
 
 ```text
-...................                                                     [100%]
-19 passed
+..................................                                       [100%]
+34 passed
 Pipeline completed successfully.
 ```
+
+## Deployment
+
+Pushing to `main` runs `.github/workflows/ci.yml`: it rebuilds every output from the raw CSV, runs the full test suite, and publishes the dashboard (plus the Excel workbook and decision brief PDF) to GitHub Pages. Pull requests run the same checks without deploying. To host it elsewhere, upload `dashboard/Walmart_Dashboard.html` to any static host; it has no runtime dependencies.
 
 ## Repository structure
 
 ```text
 walmart-holiday-decision-science/
 ├── analysis/              # Statistical inference, regression, forecasting and pilot design
-├── dashboard/             # Generated offline dashboard and governed CSV outputs
+├── dashboard/             # Generated offline dashboard, Excel workbook and governed CSV outputs
 ├── data/                  # Kaggle source CSV; SQLite DB is regenerated and ignored
 ├── docs/                  # Methodology, QA notes, pilot design and one-page decision brief
+├── frontend/              # Dashboard source: HTML/JS template, vendored Chart.js, fonts
 ├── qa/                    # Independent result and presentation-contract checks
-├── scripts/               # Load, orchestration, dashboard and PDF builders
+├── scripts/               # Load, orchestration, dashboard, PDF and Excel builders
 ├── sql/                   # CTE/window analyses and reporting views
-├── tests/                 # Pipeline regression tests
+├── tests/                 # Pipeline regression tests and e2e/ browser tests
 ├── requirements.txt       # Python 3.13-compatible pinned dependencies
+├── requirements-dev.txt   # Browser-test dependency (Playwright)
 └── README.md
 ```
 
@@ -192,7 +197,9 @@ Automated checks cover:
 - SQL lift recomputation from raw data
 - Independent 7.839713% lift and 2.079147%-13.666078% bootstrap interval
 - Statistical, regression, and forecast artifact contracts
-- Six dashboard tabs, seven chart canvases, and five populated table targets
+- Seven dashboard tabs, eight chart canvases, and nine populated tables, checked statically and in a real browser
+- Charts render at full width on every tab, tables sort, filters and selectors work, there are no console errors, and the page makes no network requests
+- No horizontal overflow at phone width
 - Independent presentation-data and headline contracts
 - Bootstrap CI and test-selection logic verified against synthetic data with a known injected lift
 - Matched-control ranking, parallel-trends windows, and power-analysis monotonicity for the pilot design
@@ -213,4 +220,4 @@ The next data investment should add SKU-level price, units, markdown depth, marg
 
 ## Tech stack
 
-`Python` · `Pandas` · `SciPy` · `Statsmodels` · `SQL` · `SQLite` · `Pytest` · `HTML` · `CSS` · `JavaScript` · `Chart.js` · `ReportLab` · `openpyxl` · `GitHub Actions`
+`Python` · `Pandas` · `SciPy` · `Statsmodels` · `SQL` · `SQLite` · `Pytest` · `Playwright` · `HTML` · `CSS` · `JavaScript` · `Chart.js` · `ReportLab` · `openpyxl` · `GitHub Actions` · `GitHub Pages`

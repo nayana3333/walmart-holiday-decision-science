@@ -1,4 +1,4 @@
-name: Reproducible pipeline
+name: CI and GitHub Pages
 
 on:
   push:
@@ -10,22 +10,63 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  verify:
+  build:
+    name: Rebuild pipeline and test dashboard
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
 
       - name: Install pinned dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Run complete decision-science pipeline
+      # Runs SQL, statistics, forecasting and pilot design, builds the dashboard, PDF and Excel
+      # workbook, then the full pytest suite including the real-browser dashboard tests.
+      - name: Run the complete pipeline and tests
         run: python scripts/run_pipeline.py
+        env:
+          REQUIRE_E2E: "1"
+
+      - name: Assemble static site
+        run: |
+          mkdir -p _site
+          cp dashboard/Walmart_Dashboard.html _site/index.html
+          cp dashboard/Walmart_Executive_Report.xlsx docs/ONE_PAGER.pdf _site/
+          touch _site/.nojekyll
+
+      - name: Upload site artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

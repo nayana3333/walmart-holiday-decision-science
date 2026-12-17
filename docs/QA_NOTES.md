@@ -40,15 +40,24 @@ No value is implausibly close to zero. Aggregate error is lower than many store 
 
 ## Dashboard checks
 
-Automated browser rendering of a local `file://` artifact is not part of the test environment, so no claim of a headless visual render is made. Instead, `qa/dashboard_dom_check.py` performs a static DOM and data-contract check as part of pytest. It verifies:
+Two layers verify the dashboard.
 
-- Exactly six tabs and six matching page sections
-- Seven chart canvases and five populated table targets
-- Non-empty real datasets for KPIs, holiday lift/type, statistics, regression, forecasts, and recommendations
-- Every canvas/table DOM ID is referenced by population code
-- No literal `undefined` or `NaN` table cell in the generated HTML
+`qa/dashboard_dom_check.py` is a static DOM and data contract check that needs no browser. It verifies:
 
-The generated HTML was also rebuilt successfully. This verifies DOM/data wiring, but it is not pixel-level browser rendering; that limitation is explicit.
+- Exactly seven tabs and seven matching page sections
+- Eight chart canvases and nine table targets, each wired to code that populates it
+- Every dataset the page reads exists in the embedded data block and is non-empty
+- No unreplaced build placeholders, external resources, or literal `undefined` or `NaN` values
+
+`tests/e2e/test_dashboard_browser.py` drives the built file in a real Chromium-based browser with Playwright and checks what a static test cannot:
+
+- The page loads with no console errors and makes no network requests (it is fully offline)
+- Every chart fills its container and is actually painted on its tab. This test exists because browser testing found that charts created while their tab was hidden rendered at about a third of their width
+- Every table has the expected number of rows; sorting, recommendation filters, store search, CSV export, the forecast scope selector and the economic term selector all change what is shown
+- Deep links (`#pilot`) and keyboard tab navigation work
+- No horizontal overflow at a 390 px phone width on any tab
+
+The browser tests are skipped when Playwright or a browser is unavailable; CI installs both and sets `REQUIRE_E2E=1` so a missing browser fails the build instead.
 
 ## PDF checks
 
@@ -56,4 +65,4 @@ The generated HTML was also rebuilt successfully. This verifies DOM/data wiring,
 
 ## Clean-environment packaging check
 
-The exact pinned `requirements.txt` installed successfully into a new Python 3.13 virtual environment. A disposable local clone contained no SQLite database; `python scripts/run_pipeline.py` regenerated it from `data/Walmart.csv`, rebuilt all outputs and the PDF, and passed all 7 tests with no manual fixes. README heading levels, fenced commands, relative links, and Markdown table syntax were checked for GitHub-compatible rendering.
+The exact pinned `requirements.txt` installed successfully into a new Python 3.13 virtual environment. A disposable local clone contained no SQLite database; `python scripts/run_pipeline.py` regenerated it from `data/Walmart.csv`, rebuilt all outputs and the PDF, and passed all tests with no manual fixes. README heading levels, fenced commands, relative links, and Markdown table syntax were checked for GitHub-compatible rendering.
