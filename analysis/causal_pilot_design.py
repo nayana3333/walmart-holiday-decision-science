@@ -171,10 +171,10 @@ def main() -> None:
         power = power_analysis(df, TREATMENT_STORE)
 
         OUTPUT.mkdir(parents=True, exist_ok=True)
-        candidates.to_csv(OUTPUT / "causal_pilot_design.csv", index=False, float_format="%.6f")
-        trends.to_csv(OUTPUT / "parallel_trends_check.csv", index=False, float_format="%.6f")
-        did.to_csv(OUTPUT / "placebo_diff_in_diff.csv", index=False, float_format="%.6f")
-        power.to_csv(OUTPUT / "power_analysis.csv", index=False, float_format="%.6f")
+        candidates.to_csv(OUTPUT / "causal_pilot_design.csv", index=False, float_format="%.8g")
+        trends.to_csv(OUTPUT / "parallel_trends_check.csv", index=False, float_format="%.8g")
+        did.to_csv(OUTPUT / "placebo_diff_in_diff.csv", index=False, float_format="%.8g")
+        power.to_csv(OUTPUT / "power_analysis.csv", index=False, float_format="%.8g")
         logging.info("Selected %d matched controls for Store %d: %s", len(controls), TREATMENT_STORE, controls)
         logging.info("Exported causal pilot design, parallel-trends check, placebo DiD, and power analysis.")
     except Exception as exc:

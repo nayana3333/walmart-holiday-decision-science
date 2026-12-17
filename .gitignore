@@ -1,3 +1,4 @@
+# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -6,5 +7,20 @@ pytest-cache-files-*/
 venv/
 env/
 .env/
+.coverage
+htmlcov/
+
+# Generated locally; rebuilt by scripts/build_db.py
 data/*.db
+
+# Build / scratch output
+_site/
 tmp/
+node_modules/
+*.log
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

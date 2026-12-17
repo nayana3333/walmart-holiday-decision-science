@@ -95,8 +95,8 @@ def main() -> None:
         test_frame.loc[store_mask, "p_fdr_bh"] = fdr_p
         test_frame.loc[store_mask, "significant_bonferroni_05"] = bonf_reject
         test_frame.loc[store_mask, "significant_fdr_bh_05"] = fdr_reject
-        test_frame.to_csv(OUTPUT / "statistical_tests.csv", index=False, float_format="%.6f")
-        pd.DataFrame(regression_rows(df)).to_csv(OUTPUT / "regression_results.csv", index=False, float_format="%.6f")
+        test_frame.to_csv(OUTPUT / "statistical_tests.csv", index=False, float_format="%.8g")
+        pd.DataFrame(regression_rows(df)).to_csv(OUTPUT / "regression_results.csv", index=False, float_format="%.8g")
         logging.info("Exported statistical tests (%d scopes) and regression results.", len(tests))
     except Exception as exc:
         logging.error("Statistical analysis failed: %s", exc)

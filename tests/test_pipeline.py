@@ -59,4 +59,4 @@ def test_dashboard_dom_and_data_contract():
     result = subprocess.run([sys.executable, str(ROOT / "qa" / "dashboard_dom_check.py")],
                             cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "dashboard_contract_ok tabs=6" in result.stdout
+    assert "dashboard_contract_ok tabs=7" in result.stdout

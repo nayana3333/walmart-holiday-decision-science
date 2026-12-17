@@ -8,7 +8,7 @@ This dataset cannot answer price elasticity or markdown ROI because it has no pr
 
 ## Approach
 
-I built a reproducible pipeline combining SQL analysis, statistical testing, robust regression, time-based forecasting, automated quality checks, and a six-view decision dashboard. All results are generated from 6,435 store-week rows covering 45 stores from 2010–2012.
+I built a reproducible pipeline combining SQL analysis, statistical testing, robust regression, time-based forecasting, automated quality checks, and a seven-view decision dashboard. All results are generated from 6,435 store-week rows covering 45 stores from 2010–2012.
 
 ## Three findings
 

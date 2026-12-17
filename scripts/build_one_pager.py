@@ -42,7 +42,7 @@ story += [header, Spacer(1, 5*mm)]
 story += [Paragraph("THE QUESTION", section), Paragraph(
     "Where is holiday-period sales strength credible enough to test, and which forecasting approach should planners use as a starting point? The data has no price, discount, margin, or product fields, so this work does <b>not</b> claim price elasticity or markdown ROI.", base)]
 story += [Paragraph("APPROACH", section), Paragraph(
-    "A reproducible pipeline combines SQL analysis, uncertainty testing, store-level regression, a time-ordered forecast holdout, automated quality checks, and a six-view decision dashboard.", base), Spacer(1, 3*mm)]
+    "A reproducible pipeline combines SQL analysis, uncertainty testing, store-level regression, a time-ordered forecast holdout, automated quality checks, and a seven-view decision dashboard.", base), Spacer(1, 3*mm)]
 
 kpis = Table([
     [Paragraph("7.84%", kpi), Paragraph("7 of 45", kpi), Paragraph("1.87%", kpi)],

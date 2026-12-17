@@ -1,7 +1,16 @@
 *.pdf binary
 *.xlsx binary
+*.woff2 binary
 *.csv text eol=lf
 *.py text eol=lf
 *.sql text eol=lf
 *.md text eol=lf
 *.html text eol=lf
+*.js text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf
+
+# Keep GitHub's language statistics about the analysis code, not generated or vendored files.
+dashboard/Walmart_Dashboard.html linguist-generated=true
+frontend/vendor/* linguist-vendored=true
+frontend/fonts/* linguist-vendored=true

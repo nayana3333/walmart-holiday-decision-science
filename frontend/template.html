@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walmart Holiday Sales Decision Science</title>
+<meta name="description" content="Interactive dashboard: holiday sales lift, multiple-testing-corrected store evidence, forecast model evaluation and a matched-control pilot design built from 6,435 Walmart store-weeks.">
+<meta name="theme-color" content="#0B1D33">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Walmart Holiday Sales Decision Science">
+<meta property="og:description" content="From 6,435 store-weeks to an evidence-qualified retail decision: SQL, statistical validation, forecasting and pilot design.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B1D33'/%3E%3Crect x='9' y='9' width='14' height='14' rx='2' fill='%23C97F0A'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-style:normal;font-display:swap;src:url(__FONT_PLEX_SANS_400__) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-style:normal;font-display:swap;src:url(__FONT_PLEX_SANS_600__) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url(__FONT_PLEX_MONO_400__) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:600;font-style:normal;font-display:swap;src:url(__FONT_PLEX_MONO_600__) format('woff2')}
+@font-face{font-family:'Zilla Slab';font-weight:600;font-style:normal;font-display:swap;src:url(__FONT_ZILLA_600__) format('woff2')}
+:root{--bg:#EEF1F4;--surface:#fff;--ink:#0B1D33;--ink-soft:#51606F;--teal:#0E7C7B;--teal-soft:#E3F1F0;--amber:#C97F0A;--amber-text:#8A5600;--amber-soft:#FBF0DD;--red:#B23B3B;--red-soft:#FBE9E7;--line:#DAE0E6;--sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--serif:'Zilla Slab',Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.45}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;color:var(--ink);padding:8px 12px;border-radius:4px;z-index:10}
+.skip:focus{left:8px}
+header.top{background:var(--ink);color:#fff;padding:22px 32px 0}
+.top-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand .mark{width:10px;height:10px;background:var(--amber);border-radius:2px;display:inline-block}
+.brand h1{font-size:22px}
+.brand .sub,.asof{color:#9FB2C4;font-size:12px;font-family:var(--mono)}
+nav.tabs{display:flex;gap:2px;margin-top:18px;overflow-x:auto;scrollbar-width:thin}
+nav.tabs button{background:transparent;border:none;border-bottom:2px solid transparent;color:#B7C4D1;font:600 13.5px var(--sans);padding:12px 16px;cursor:pointer;white-space:nowrap}
+nav.tabs button:hover{color:#fff}
+nav.tabs button[aria-selected="true"]{color:#fff;border-bottom-color:var(--amber)}
+.ticker{background:#08182B;display:flex;flex-wrap:wrap;border-top:1px solid #1B3350;margin:0 -32px}
+.ticker .cell{flex:1 1 170px;padding:14px 20px;border-right:1px solid #1B3350}
+.ticker .label{font-size:10.5px;letter-spacing:.9px;text-transform:uppercase;color:#8EA4BA;margin-bottom:4px}
+.ticker .value{font:600 21px var(--mono)}
+.ticker .delta{font:400 11.5px var(--mono);margin-top:2px;color:#9FB2C4}
+.ticker .delta.pos{color:#6FD3AE}.ticker .delta.neg{color:#F0938A}
+main{max-width:1240px;margin:0 auto;padding:28px 32px 48px}
+.page[hidden]{display:none}
+.grid{display:grid;gap:18px}
+.grid-2{grid-template-columns:1.3fr 1fr}.grid-3{grid-template-columns:repeat(3,1fr)}.grid-4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1000px){.grid-4{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:1fr 1fr}}
+@media(max-width:820px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+.grid>*,.stack{min-width:0}
+.stack>*+*{margin-top:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px 22px;min-width:0}
+.card h3{font-size:16px;margin-bottom:4px}
+.card .desc,.desc{font-size:12.5px;color:var(--ink-soft);margin:0 0 14px}
+.section-title{font-size:20px;margin:0 0 4px}
+.section-title.spaced{margin-top:34px}
+.section-sub{font-size:13px;color:var(--ink-soft);margin:0 0 16px;max-width:920px}
+.chart-box{position:relative;height:330px}
+.chart-box.tall{height:380px}.chart-box.short{height:280px}
+.finding .kicker{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px}
+.finding .big{font:600 26px var(--mono);color:var(--ink)}
+.finding .big.neg{color:var(--red)}.finding .big.pos{color:var(--teal)}
+.finding p{font-size:12.5px;color:var(--ink-soft);margin:6px 0 0}
+.callout{border-left:4px solid var(--amber);background:var(--amber-soft);border-radius:0 6px 6px 0;padding:12px 16px;font-size:13px;margin-bottom:18px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink-soft);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend i.diamond{transform:rotate(45deg);width:8px;height:8px;border-radius:0}
+.tablewrap{background:var(--surface);max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+caption{position:absolute;left:-9999px}
+th{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:0;text-align:left;z-index:1}
+th button{all:unset;box-sizing:border-box;display:block;width:100%;padding:9px 12px;font:600 10.5px var(--sans);text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);cursor:pointer;white-space:nowrap}
+th.num button{text-align:right}
+th button:hover{color:var(--ink)}
+th button:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+th[aria-sort="ascending"] button::after{content:" \25B2";font-size:8px}
+th[aria-sort="descending"] button::after{content:" \25BC";font-size:8px}
+td{padding:8px 12px;border-bottom:1px solid #EEF1F4;font:400 12px var(--mono);white-space:nowrap}
+td.txt{font:400 12.5px var(--sans)}
+td.num{text-align:right}
+tbody tr:hover td{background:#F7F9FA}
+tbody tr[data-key]{cursor:pointer}
+tbody tr.selected td{background:var(--teal-soft)}
+.tag{display:inline-block;padding:3px 9px;border-radius:20px;font:600 10.8px var(--sans)}
+.tag.expand{background:var(--teal-soft);color:#0A5F5E}
+.tag.review,.tag.neg{background:var(--red-soft);color:var(--red)}
+.tag.maintain{background:#EEF1F4;color:var(--ink-soft)}
+.tag.nominal{background:var(--amber-soft);color:var(--amber-text)}
+.toolbar{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar label{font-size:12px;color:var(--ink-soft);font-weight:600}
+select,input[type=search]{font:400 13px var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-width:150px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button,.btn{border:1px solid var(--line);background:#fff;color:var(--ink-soft);font:400 12px var(--sans);padding:6px 12px;border-radius:20px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn{border-radius:6px;color:var(--ink)}.btn:hover{background:#F7F9FA}
+.spacer{flex:1}
+.count{font-size:12px;color:var(--ink-soft)}
+.type-card .name{font:600 14px var(--serif)}
+.type-card .lift{font:600 22px var(--mono);margin:4px 0}
+.type-card .lift.neg{color:var(--red)}.type-card .lift.pos{color:var(--teal)}
+footer{text-align:center;padding:8px 24px 32px;color:var(--ink-soft);font-size:11.5px}
+footer a{color:var(--ink);text-decoration:underline}
+footer p{margin:4px 0}
+noscript p{margin:24px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:6px}
+@media(max-width:700px){
+  header.top{padding:16px 16px 0}.ticker{margin:0 -16px}.brand h1{font-size:18px}
+  main{padding:20px 16px 32px}.card{padding:16px}
+  .chart-box,.chart-box.tall{height:280px}.chart-box.short{height:240px}
+  .ticker .cell{padding:10px 14px}.ticker .value{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-row">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Walmart Holiday Sales Decision Science</h1><span class="sub">EVIDENCE-QUALIFIED RETAIL DECISIONS</span></div>
+    <div class="asof">45 STORES &middot; 143 WEEKS &middot; 2010&ndash;2012 &middot; SOURCE: KAGGLE Walmart.csv</div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+    <button role="tab" id="tab-exec" data-page="exec" aria-controls="page-exec" aria-selected="true">Executive KPI</button>
+    <button role="tab" id="tab-holiday" data-page="holiday" aria-controls="page-holiday" aria-selected="false" tabindex="-1">Holiday Impact</button>
+    <button role="tab" id="tab-types" data-page="types" aria-controls="page-types" aria-selected="false" tabindex="-1">Holiday Types</button>
+    <button role="tab" id="tab-econ" data-page="econ" aria-controls="page-econ" aria-selected="false" tabindex="-1">Economic Sensitivity</button>
+    <button role="tab" id="tab-forecast" data-page="forecast" aria-controls="page-forecast" aria-selected="false" tabindex="-1">Forecast &amp; Models</button>
+    <button role="tab" id="tab-stores" data-page="stores" aria-controls="page-stores" aria-selected="false" tabindex="-1">Store Recommendations</button>
+    <button role="tab" id="tab-pilot" data-page="pilot" aria-controls="page-pilot" aria-selected="false" tabindex="-1">Pilot Design</button>
+  </nav>
+  <div class="ticker" id="tickerStrip" aria-label="Headline metrics"></div>
+</header>
+
+<main id="main">
+  <noscript><p>This dashboard needs JavaScript to draw its charts and tables. The underlying data is available as CSV files in the repository's <code>dashboard/data</code> folder.</p></noscript>
+
+  <!-- ============ Executive ============ -->
+  <section class="page" id="page-exec" role="tabpanel" aria-labelledby="tab-exec">
+    <h2 class="section-title">Executive Overview</h2>
+    <p class="section-sub">This dataset has no product-level price, markdown, margin or SKU field, so the project estimates holiday-week sales <em>associations</em> and macroeconomic sensitivity per store, not price elasticity or causal markdown ROI.</p>
+    <div class="grid grid-4" id="findings" style="margin-bottom:18px"></div>
+    <div class="grid grid-2">
+      <div class="card"><h3>Weekly Total Sales</h3><p class="desc">All 45 stores combined. Amber markers are the 10 holiday-flagged weeks.</p>
+        <div class="chart-box"><canvas id="chartTrend" role="img" aria-label="Line chart of weekly total sales across all stores with holiday-flagged weeks marked"></canvas></div></div>
+      <div class="card"><h3>Store Recommendation Mix</h3><p class="desc">Action per store from the lift-threshold segmentation (&ge; 10% expand, &lt; 2% review).</p>
+        <div class="chart-box"><canvas id="chartActionMix" role="img" aria-label="Doughnut chart of store recommendation counts"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- ============ Holiday impact ============ -->
+  <section class="page" id="page-holiday" role="tabpanel" aria-labelledby="tab-holiday" hidden>
+    <h2 class="section-title">Holiday Sales Impact</h2>
+    <p class="section-sub">Average weekly sales in Holiday_Flag weeks (Super Bowl, Labor Day, Thanksgiving, and the post-Christmas week) versus regular weeks, per store.</p>
+    <div class="card" style="margin-bottom:18px"><h3>Holiday Lift % by Store</h3>
+      <div class="chart-box tall"><canvas id="chartHolidayLift" role="img" aria-label="Bar chart of holiday sales lift percent for each of 45 stores, sorted from highest to lowest"></canvas></div>
+      <div class="legend"><span><i style="background:#0E7C7B"></i>&ge; 10% (expand)</span><span><i style="background:#C7D0D8"></i>2&ndash;10% (maintain)</span><span><i style="background:#B23B3B"></i>&lt; 2% (review)</span></div></div>
+    <div class="tablewrap"><table id="tblHoliday"><caption>Holiday lift by store</caption><thead></thead><tbody></tbody></table></div>
+
+    <h2 class="section-title spaced">Statistical Confidence</h2>
+    <p class="section-sub" id="statSub"></p>
+    <div class="card"><h3>Holiday Lift with 95% Bootstrap Interval</h3>
+      <div class="chart-box tall"><canvas id="chartConfidence" role="img" aria-label="Floating bar chart of the 95 percent bootstrap confidence interval of holiday lift for each store"></canvas></div>
+      <div class="legend"><span><i style="background:#0E7C7B"></i>Passes nominal screen (p &lt; 0.05 and interval above 0)</span><span><i style="background:#C7D0D8"></i>Directional only</span><span><i class="diamond" style="background:#0B1D33"></i>Observed lift</span></div></div>
+    <div class="tablewrap" style="margin-top:18px"><table id="tblStats"><caption>Holiday lift tests by scope with multiple-comparison adjusted p-values</caption><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ============ Holiday types ============ -->
+  <section class="page" id="page-types" role="tabpanel" aria-labelledby="tab-types" hidden>
+    <h2 class="section-title">Holiday Type Breakdown</h2>
+    <p class="section-sub">Directional comparison only: each holiday occurs just 2&ndash;3 times in the data. The December flag is the week <em>after</em> Christmas, which understates Christmas-period demand.</p>
+    <div class="grid grid-2">
+      <div class="card"><h3>Average Store Sales by Flagged Week</h3><div class="chart-box"><canvas id="chartTypes" role="img" aria-label="Bar chart of average store sales for each holiday type"></canvas></div></div>
+      <div class="stack">
+        <div class="card"><h3>Interpretation guardrail</h3><p class="desc" style="margin:0">Holiday_Flag marks four competition-defined weeks, not causal markdown exposure. No discount, price, margin or SKU field exists, so these results support prioritization hypotheses, not ROI claims.</p></div>
+        <div class="grid" id="typeCards" style="grid-template-columns:1fr 1fr"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Economic sensitivity ============ -->
+  <section class="page" id="page-econ" role="tabpanel" aria-labelledby="tab-econ" hidden>
+    <h2 class="section-title">Economic Sensitivity by Store</h2>
+    <p class="section-sub">HC3-robust OLS per store: weekly sales ~ fuel price + CPI + unemployment + holiday flag. Coefficients are associations conditional on the other variables, not causal effects.</p>
+    <div class="toolbar"><label for="econTerm">Regression term</label><select id="econTerm"></select><span class="count" id="econPooled"></span></div>
+    <div class="card"><h3 id="econTitle"></h3><p class="desc" id="econUnit"></p>
+      <div class="chart-box tall"><canvas id="chartEcon" role="img" aria-label="Bar chart of the selected regression coefficient for each store"></canvas></div>
+      <div class="legend"><span><i style="background:#0E7C7B"></i>Positive, p &lt; 0.05</span><span><i style="background:#B23B3B"></i>Negative, p &lt; 0.05</span><span><i style="background:#C7D0D8"></i>Not significant at 5%</span></div></div>
+    <div class="tablewrap" style="margin-top:18px"><table id="tblEcon"><caption>Regression results for the selected term</caption><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ============ Forecast ============ -->
+  <section class="page" id="page-forecast" role="tabpanel" aria-labelledby="tab-forecast" hidden>
+    <h2 class="section-title">Forecast &amp; Model Evaluation</h2>
+    <p class="section-sub">The last 20 weeks are held out in time order (no shuffling). A transparent 52-week seasonal-naive baseline is compared with OLS on lag-52 sales, holiday flag, macro variables and trend. OLS uses observed macro values in the holdout; a live system would need macro forecasts.</p>
+    <div class="toolbar"><label for="forecastScope">Scope</label><select id="forecastScope"></select><span class="count" id="forecastWins"></span></div>
+    <div class="card"><h3 id="forecastTitle">Actual vs Predicted</h3><p class="desc">Holdout period, weekly sales.</p>
+      <div class="chart-box"><canvas id="chartForecast" role="img" aria-label="Line chart of actual versus predicted weekly sales over the holdout period"></canvas></div></div>
+    <div class="tablewrap" style="margin-top:18px;max-height:none"><table id="tblForecast"><caption>Holdout metrics for the selected scope</caption><thead></thead><tbody></tbody></table></div>
+    <h3 class="section-title spaced" style="font-size:17px">All scopes</h3>
+    <p class="section-sub">Select a row to plot that scope. &Delta; is OLS MAPE minus seasonal-naive MAPE; negative means OLS is more accurate.</p>
+    <div class="tablewrap"><table id="tblScopes"><caption>Model comparison across all scopes</caption><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ============ Stores ============ -->
+  <section class="page" id="page-stores" role="tabpanel" aria-labelledby="tab-stores" hidden>
+    <h2 class="section-title">Store-wise Recommendations</h2>
+    <p class="section-sub">Recommendations separate the lift-based action from the strength of the statistical evidence. No store survives multiple-comparison correction, and no result is presented as causal markdown ROI. Size quartile Q1 is the largest stores by average weekly sales.</p>
+    <div class="toolbar">
+      <div class="chips" id="storeFilters" role="group" aria-label="Filter by recommendation"></div>
+      <span class="spacer"></span>
+      <label for="storeSearch">Store #</label><input type="search" id="storeSearch" placeholder="e.g. 7" inputmode="numeric" autocomplete="off">
+      <button type="button" class="btn" id="storeExport">Export CSV</button>
+    </div>
+    <p class="count" id="storeCount" aria-live="polite" style="margin:0 0 8px"></p>
+    <div class="tablewrap" style="max-height:560px"><table id="tblStores"><caption>Store recommendations</caption><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ============ Pilot ============ -->
+  <section class="page" id="page-pilot" role="tabpanel" aria-labelledby="tab-pilot" hidden>
+    <h2 class="section-title">Controlled Pilot Design</h2>
+    <p class="section-sub">How a real markdown pilot at the top candidate store would be set up: matched control stores, a parallel-trends check, and the sample size needed to detect the lift.</p>
+    <div class="callout"><strong>Diagnostic, not a result.</strong> No markdown intervention exists in this dataset. The placebo difference-in-differences below uses historical holiday flags as a stand-in event to exercise the estimator; it is not a pilot outcome.</div>
+    <div class="grid grid-4" id="pilotCards" style="margin-bottom:18px"></div>
+    <div class="grid grid-2">
+      <div class="card"><h3>Power analysis</h3><p class="desc">Flagged weeks needed per arm to detect each lift at 80% power (&alpha; = 0.05, two-sided). The line is the number of flagged weeks the data has.</p>
+        <div class="chart-box"><canvas id="chartPower" role="img" aria-label="Bar chart of flagged weeks required per arm for each target lift compared with the weeks available"></canvas></div>
+        <div class="legend"><span><i style="background:#0E7C7B"></i>Adequately powered</span><span><i style="background:#C7D0D8"></i>Under-powered</span><span><i style="background:#B23B3B"></i>Weeks available</span></div></div>
+      <div class="stack">
+        <div class="tablewrap" style="max-height:none"><table id="tblPower"><caption>Power analysis by target lift</caption><thead></thead><tbody></tbody></table></div>
+        <div class="tablewrap" style="max-height:none"><table id="tblTrends"><caption>Parallel-trends placebo checks by control store</caption><thead></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+    <h3 class="section-title spaced" style="font-size:17px">Matched-control candidates</h3>
+    <p class="section-sub">Ranked by trend correlation with the treatment store minus the percent gap in average sales level. The top five are selected.</p>
+    <div class="tablewrap"><table id="tblControls"><caption>Matched control candidates</caption><thead></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<footer>
+  <p>Built from the Kaggle Walmart Store Sales dataset (Store, Date, Weekly_Sales, Holiday_Flag, Temperature, Fuel_Price, CPI, Unemployment).</p>
+  <p><a href="https://github.com/nayana3333/walmart-holiday-decision-science" rel="noopener">Source code</a> &middot;
+     <a href="https://github.com/nayana3333/walmart-holiday-decision-science/blob/main/docs/METHODOLOGY.md" rel="noopener">Methodology</a> &middot;
+     <a href="https://github.com/nayana3333/walmart-holiday-decision-science/blob/main/docs/ONE_PAGER.pdf" rel="noopener">Decision brief (PDF)</a> &middot;
+     <a href="https://github.com/nayana3333/walmart-holiday-decision-science/raw/main/dashboard/Walmart_Executive_Report.xlsx" rel="noopener">Excel workbook</a></p>
+</footer>
+
+<script>__CHARTJS_INLINE__</script>
+<script id="dashboard-data" type="application/json">__DASHBOARD_DATA__</script>
+<script>
+(() => {
+'use strict';
+const DATA = JSON.parse(document.getElementById('dashboard-data').textContent);
+const $ = (id) => document.getElementById(id);
+
+/* ---------- formatting ---------- */
+const nf0 = new Intl.NumberFormat('en-US', {maximumFractionDigits: 0});
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = (n) => (n < 0 ? '-$' : '$') + nf0.format(Math.abs(n));
+const usdShort = (n) => {
+  const a = Math.abs(n), sign = n < 0 ? '-' : '';
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1)}M`;
+  if (a >= 1e3) return `${sign}$${(a / 1e3).toFixed(0)}K`;
+  return `${sign}$${a.toFixed(0)}`;
+};
+const pct = (n, d = 1) => (n == null ? '–' : `${n.toFixed(d)}%`);
+const spct = (n, d = 1) => (n == null ? '–' : `${n > 0 ? '+' : ''}${n.toFixed(d)}%`);
+const pval = (p) => (p == null ? '–' : p < 0.0001 ? '<0.0001' : p.toFixed(4));
+const peq = (p) => (p < 0.0001 ? 'p < 0.0001' : `p = ${p.toFixed(4)}`);
+const scopeNum = (s) => (/^(Overall|Aggregate)$/.test(s) ? 0 : /^Pooled/.test(s) ? -1 : Number(String(s).replace(/\D/g, '')));
+const tag = (cls, text) => `<span class="tag ${cls}">${esc(text)}</span>`;
+
+const C = {teal: '#0E7C7B', amber: '#C97F0A', red: '#B23B3B', ink: '#0B1D33', grey: '#C7D0D8', grid: '#E6EBEF'};
+const REC = {
+  'EXPAND HOLIDAY MARKDOWNS': {cls: 'expand', label: 'Expand holiday markdowns', color: C.teal},
+  'MAINTAIN CURRENT STRATEGY': {cls: 'maintain', label: 'Maintain current strategy', color: C.grey},
+  'REVIEW MARKDOWN ROI': {cls: 'review', label: 'Review markdown ROI', color: C.red},
+};
+
+/* ---------- shared derived data ---------- */
+const kpi = DATA.weekly_kpi;
+const seg = DATA.store_segmentation;
+const tests = DATA.statistical_tests;
+const overall = tests.find((r) => r.scope === 'Overall');
+const storeTests = tests.filter((r) => r.scope !== 'Overall');
+const testByStore = new Map(storeTests.map((r) => [Number(r.scope.replace(/\D/g, '')), r]));
+const survives = (r) => !!(r && (r.significant_bonferroni_05 || r.significant_fdr_bh_05));
+const evidence = (storeId) => {
+  const t = testByStore.get(storeId);
+  if (survives(t)) return {cls: 'expand', label: 'Survives correction', rank: 3};
+  if (t && t.significant_05) return {cls: 'nominal', label: 'Nominal screen only', rank: 2};
+  return {cls: 'maintain', label: 'Directional only', rank: 1};
+};
+const nominalCount = storeTests.filter((r) => r.significant_05).length;
+const correctedCount = storeTests.filter(survives).length;
+const countBy = (rows, pred) => rows.reduce((n, r) => n + (pred(r) ? 1 : 0), 0);
+
+/* ---------- tab ticker ---------- */
+(() => {
+  const total = kpi.reduce((a, r) => a + r.total_sales, 0);
+  const cells = [
+    {l: 'Total sales (all weeks)', v: `$${(total / 1e9).toFixed(2)}B`},
+    {l: 'Weeks analyzed', v: kpi.length, d: `${countBy(kpi, (r) => r.is_holiday_week === 1)} holiday-flagged`},
+    {l: 'Overall holiday lift', v: pct(overall.lift_pct, 2), d: `95% CI ${pct(overall.ci_lower_pct)} to ${pct(overall.ci_upper_pct)}`},
+    {l: 'Stores: expand', v: countBy(seg, (r) => r.recommendation === 'EXPAND HOLIDAY MARKDOWNS'), d: 'lift of 10% or more', p: true},
+    {l: 'Stores: review ROI', v: countBy(seg, (r) => r.recommendation === 'REVIEW MARKDOWN ROI'), d: 'lift below 2%', p: false},
+    {l: 'Survive multiple-testing', v: `${correctedCount} / ${storeTests.length}`, d: `${nominalCount} pass nominal screen`, p: correctedCount > 0},
+  ];
+  $('tickerStrip').innerHTML = cells.map((c) => `<div class="cell"><div class="label">${c.l}</div><div class="value">${c.v}</div>${c.d ? `<div class="delta${c.p === true ? ' pos' : c.p === false ? ' neg' : ''}">${c.d}</div>` : ''}</div>`).join('');
+})();
+
+/* ---------- chart + table helpers ---------- */
+Chart.defaults.font.family = "'IBM Plex Sans', system-ui, sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#51606F';
+Chart.defaults.maintainAspectRatio = false;
+Chart.defaults.plugins.tooltip.backgroundColor = C.ink;
+Chart.defaults.plugins.tooltip.padding = 10;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
+
+const pageCharts = {};
+const makeChart = (page, id, config) => {
+  const chart = new Chart($(id), config);
+  (pageCharts[page] = pageCharts[page] || []).push(chart);
+  return chart;
+};
+const yScale = (title, fmt, extra = {}) => ({
+  title: title ? {display: true, text: title} : undefined,
+  ticks: {callback: fmt},
+  grid: {color: (ctx) => (ctx.tick.value === 0 ? C.ink : C.grid), lineWidth: (ctx) => (ctx.tick.value === 0 ? 1.2 : 1)},
+  ...extra,
+});
+const xCategories = {grid: {display: false}, ticks: {font: {size: 9}, maxRotation: 90, minRotation: 90, autoSkip: false}};
+const cmp = (a, b) => (typeof a === 'string' || typeof b === 'string'
+  ? String(a ?? '').localeCompare(String(b ?? ''), undefined, {numeric: true})
+  : (a ?? -Infinity) - (b ?? -Infinity));
+
+/**
+ * Sortable, accessible table. columns: {key,label,left,render,sort,firstDir}.
+ * Options: defaultSort {key,dir}, rowKey, onRowActivate, isSelected.
+ */
+function dataTable(id, columns, rows, opts = {}) {
+  const table = $(id), thead = table.tHead, tbody = table.tBodies[0];
+  let sort = opts.defaultSort ? {...opts.defaultSort} : null;
+  let current = rows, view = rows;
+  const value = (col, r) => (col.sort ? col.sort(r) : r[col.key]);
+  function render() {
+    view = [...current];
+    if (sort) {
+      const col = columns.find((c) => c.key === sort.key);
+      view.sort((a, b) => (sort.dir === 'asc' ? 1 : -1) * cmp(value(col, a), value(col, b)));
+    }
+    thead.innerHTML = '<tr>' + columns.map((c) => {
+      const dir = sort && sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+      return `<th scope="col" class="${c.left ? '' : 'num'}" aria-sort="${dir}"><button type="button" data-key="${c.key}">${esc(c.label)}</button></th>`;
+    }).join('') + '</tr>';
+    tbody.innerHTML = view.length ? view.map((r) => {
+      const key = opts.rowKey ? opts.rowKey(r) : null;
+      const attrs = key == null ? '' : ` data-key="${esc(key)}" tabindex="0"`;
+      const cls = opts.isSelected && opts.isSelected(r) ? ' class="selected"' : '';
+      return `<tr${attrs}${cls}>` + columns.map((c) => `<td class="${c.left ? 'txt' : 'num'}">${c.render ? c.render(r) : esc(r[c.key])}</td>`).join('') + '</tr>';
+    }).join('') : `<tr><td class="txt" colspan="${columns.length}">No rows match.</td></tr>`;
+  }
+  thead.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-key]');
+    if (!btn) return;
+    const key = btn.dataset.key, col = columns.find((c) => c.key === key);
+    sort = sort && sort.key === key ? {key, dir: sort.dir === 'asc' ? 'desc' : 'asc'} : {key, dir: col.firstDir || (col.left ? 'asc' : 'desc')};
+    render();
+    thead.querySelector(`button[data-key="${key}"]`).focus();
+  });
+  if (opts.onRowActivate) {
+    const activate = (e) => {
+      const tr = e.target.closest('tr[data-key]');
+      if (!tr) return;
+      const row = current.find((r) => String(opts.rowKey(r)) === tr.dataset.key);
+      if (row) opts.onRowActivate(row);
+    };
+    tbody.addEventListener('click', activate);
+    tbody.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(e); } });
+  }
+  render();
+  return {setRows(r) { current = r; render(); }, refresh: render, getView: () => view};
+}
+
+/* ---------- pages (initialised lazily, once visible, so charts size correctly) ---------- */
+const PAGES = {};
+
+PAGES.exec = () => {
+  const store7 = DATA.holiday_impact.find((r) => r.store_id === DATA.pilot_controls[0].treatment_store);
+  const treat = store7.store_id;
+  const agg = DATA.forecast_metrics.filter((r) => r.scope === 'Aggregate');
+  const aggNaive = agg.find((r) => r.model.startsWith('Seasonal')), aggOls = agg.find((r) => !r.model.startsWith('Seasonal'));
+  const powerRow = DATA.pilot_power.reduce((best, r) => (Math.abs(r.target_lift_pct - store7.holiday_lift_pct) < Math.abs(best.target_lift_pct - store7.holiday_lift_pct) ? r : best));
+  const cards = [
+    {k: 'Holiday lift', big: spct(overall.lift_pct, 2), cls: 'pos', p: `Overall, 95% CI ${pct(overall.ci_lower_pct)} to ${pct(overall.ci_upper_pct)}. ${esc(overall.test_method)} ${peq(overall.p_value)}. Only 10 distinct calendar weeks are flagged.`},
+    {k: 'Store-level evidence', big: `${correctedCount} / ${storeTests.length}`, p: `Stores survive Bonferroni or FDR correction. ${nominalCount} pass the nominal 5% screen, so store results are exploratory.`},
+    {k: 'Forecast accuracy', big: `${pct(aggOls.mape_pct, 2)} MAPE`, p: `Aggregate OLS versus ${pct(aggNaive.mape_pct, 2)} for the seasonal-naive baseline on the final ${aggOls.test_weeks} weeks.`},
+    {k: 'Recommended next step', big: `Pilot Store ${treat}`, p: `Highest descriptive lift (${spct(store7.holiday_lift_pct)}). Needs about ${powerRow.required_weeks_per_arm} flagged weeks per arm for 80% power; the data has ${powerRow.current_flagged_weeks}.`},
+  ];
+  $('findings').innerHTML = cards.map((c) => `<div class="card finding"><div class="kicker">${c.k}</div><div class="big ${c.cls || ''}">${c.big}</div><p>${c.p}</p></div>`).join('');
+
+  makeChart('exec', 'chartTrend', {
+    type: 'line',
+    data: {labels: kpi.map((r) => r.date), datasets: [
+      {label: 'Total weekly sales', data: kpi.map((r) => r.total_sales), borderColor: C.ink, borderWidth: 1.5, pointRadius: 0, tension: 0.15, order: 2},
+      {label: 'Holiday-flagged week', data: kpi.map((r) => (r.is_holiday_week === 1 ? r.total_sales : null)), showLine: false, pointRadius: 5, pointHoverRadius: 7, pointBackgroundColor: C.amber, pointBorderColor: '#fff', pointBorderWidth: 1.5, order: 1},
+    ]},
+    options: {interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {position: 'bottom', labels: {boxWidth: 10, usePointStyle: true}},
+        tooltip: {filter: (i) => i.parsed.y != null, callbacks: {label: (c) => `${c.dataset.label}: ${usd(c.parsed.y)}`}}},
+      scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 8, maxRotation: 0}}, y: yScale(null, (v) => usdShort(v))}},
+  });
+
+  const order = Object.keys(REC), counts = order.map((k) => countBy(seg, (r) => r.recommendation === k));
+  makeChart('exec', 'chartActionMix', {
+    type: 'doughnut',
+    data: {labels: order.map((k) => REC[k].label), datasets: [{data: counts, backgroundColor: order.map((k) => REC[k].color), borderWidth: 2, borderColor: '#fff'}]},
+    options: {cutout: '60%', plugins: {legend: {position: 'bottom', labels: {boxWidth: 10, padding: 14}},
+      tooltip: {callbacks: {label: (c) => `${c.label}: ${c.parsed} stores`}}}},
+  });
+};
+
+PAGES.holiday = () => {
+  const hol = [...DATA.holiday_impact].sort((a, b) => b.holiday_lift_pct - a.holiday_lift_pct);
+  const liftColor = (v) => (v >= 10 ? C.teal : v < 2 ? C.red : C.grey);
+  makeChart('holiday', 'chartHolidayLift', {
+    type: 'bar',
+    data: {labels: hol.map((r) => `S${r.store_id}`), datasets: [{data: hol.map((r) => r.holiday_lift_pct), backgroundColor: hol.map((r) => liftColor(r.holiday_lift_pct))}]},
+    options: {plugins: {legend: {display: false}, tooltip: {callbacks: {title: (i) => `Store ${hol[i[0].dataIndex].store_id}`, label: (c) => `Lift ${pct(c.parsed.y)} (rank ${hol[c.dataIndex].lift_rank})`}}},
+      scales: {x: xCategories, y: yScale('Holiday lift vs regular weeks', (v) => `${v}%`)}},
+  });
+  dataTable('tblHoliday', [
+    {key: 'store_id', label: 'Store', left: true, render: (r) => `Store ${r.store_id}`, firstDir: 'asc'},
+    {key: 'avg_regular_sales', label: 'Avg regular sales', render: (r) => usd(r.avg_regular_sales)},
+    {key: 'avg_holiday_sales', label: 'Avg holiday sales', render: (r) => usd(r.avg_holiday_sales)},
+    {key: 'holiday_lift_pct', label: 'Lift %', render: (r) => pct(r.holiday_lift_pct)},
+    {key: 'lift_rank', label: 'Rank', firstDir: 'asc'},
+  ], hol, {defaultSort: {key: 'lift_rank', dir: 'asc'}});
+
+  $('statSub').textContent = `Bootstrap 95% intervals and two-sided tests per store. Teal bars pass the nominal 5% screen (p < 0.05 and an interval above zero): ${nominalCount} of ${storeTests.length} stores. After Bonferroni and Benjamini-Hochberg correction across all ${storeTests.length} stores, ${correctedCount} survive. Each store has only ${storeTests[0].n_holiday} flagged weeks, and the overall comparison pools ${overall.n_holiday} holiday rows from just 10 distinct calendar weeks.`;
+  const ci = [...storeTests].sort((a, b) => b.lift_pct - a.lift_pct);
+  makeChart('holiday', 'chartConfidence', {
+    type: 'bar',
+    data: {labels: ci.map((r) => `S${scopeNum(r.scope)}`), datasets: [
+      {type: 'bar', label: '95% bootstrap interval', data: ci.map((r) => [r.ci_lower_pct, r.ci_upper_pct]), backgroundColor: ci.map((r) => (r.significant_05 ? C.teal : C.grey)), order: 2},
+      {type: 'line', label: 'Observed lift', data: ci.map((r) => r.lift_pct), showLine: false, pointStyle: 'rectRot', pointRadius: 3.5, pointBackgroundColor: C.ink, pointBorderColor: '#fff', order: 1},
+    ]},
+    options: {plugins: {legend: {display: false}, tooltip: {callbacks: {
+      title: (i) => ci[i[0].dataIndex].scope,
+      label: (c) => (c.dataset.type === 'line' ? `Observed lift ${pct(c.parsed.y)}` : `95% interval ${pct(c.raw[0])} to ${pct(c.raw[1])}`)}}},
+      scales: {x: xCategories, y: yScale('Lift 95% interval', (v) => `${v}%`)}},
+  });
+
+  const verdict = (r) => {
+    if (r.scope === 'Overall') return r.significant_05 ? {cls: 'nominal', label: 'Nominally significant', rank: 2} : {cls: 'maintain', label: 'Not significant', rank: 1};
+    return evidence(scopeNum(r.scope));
+  };
+  dataTable('tblStats', [
+    {key: 'scope', label: 'Scope', left: true, sort: (r) => scopeNum(r.scope), firstDir: 'asc'},
+    {key: 'test_method', label: 'Test', left: true},
+    {key: 'lift_pct', label: 'Lift', render: (r) => pct(r.lift_pct)},
+    {key: 'ci_lower_pct', label: '95% CI', render: (r) => `${pct(r.ci_lower_pct)} to ${pct(r.ci_upper_pct)}`},
+    {key: 'p_value', label: 'p-value', render: (r) => pval(r.p_value), firstDir: 'asc'},
+    {key: 'p_bonferroni', label: 'p (Bonferroni)', render: (r) => pval(r.p_bonferroni), firstDir: 'asc'},
+    {key: 'p_fdr_bh', label: 'p (FDR)', render: (r) => pval(r.p_fdr_bh), firstDir: 'asc'},
+    {key: 'verdict', label: 'Conclusion', left: true, sort: (r) => verdict(r).rank, render: (r) => tag(verdict(r).cls, verdict(r).label)},
+  ], tests, {defaultSort: {key: 'scope', dir: 'asc'}});
+};
+
+PAGES.types = () => {
+  const types = DATA.holiday_type_breakdown;
+  const palette = [C.teal, C.amber, C.ink, C.grey];
+  makeChart('types', 'chartTypes', {
+    type: 'bar',
+    data: {labels: types.map((r) => r.holiday_type), datasets: [{data: types.map((r) => r.avg_store_sales), backgroundColor: types.map((_, i) => palette[i % palette.length])}]},
+    options: {plugins: {legend: {display: false}, tooltip: {callbacks: {label: (c) => `Avg store sales ${usd(c.parsed.y)}`}}},
+      scales: {x: {grid: {display: false}}, y: yScale('Average weekly sales per store', (v) => usdShort(v))}},
+  });
+  $('typeCards').innerHTML = types.map((r) => `<div class="card type-card"><div class="name">${esc(r.holiday_type)}</div><div class="lift ${r.lift_vs_regular_pct < 0 ? 'neg' : 'pos'}">${spct(r.lift_vs_regular_pct)}</div><div class="desc" style="margin:0">vs regular weeks &middot; ${r.occurrence_weeks} flagged weeks</div></div>`).join('');
+};
+
+PAGES.econ = () => {
+  const TERMS = {
+    unemployment: {label: 'Unemployment rate', unit: 'Change in weekly sales ($) for a 1 percentage-point higher unemployment rate'},
+    fuel_price: {label: 'Fuel price', unit: 'Change in weekly sales ($) for a $1 per gallon higher fuel price'},
+    cpi: {label: 'CPI', unit: 'Change in weekly sales ($) for a 1-point higher consumer price index'},
+    holiday_flag: {label: 'Holiday flag', unit: 'Change in weekly sales ($) in a holiday-flagged week versus a regular week'},
+  };
+  const select = $('econTerm');
+  select.innerHTML = Object.entries(TERMS).map(([k, t]) => `<option value="${k}">${t.label}</option>`).join('');
+  const color = (r) => (r.p_value < 0.05 ? (r.coefficient < 0 ? C.red : C.teal) : C.grey);
+  let chart, table;
+  const rowsFor = (term) => DATA.regression_results.filter((r) => r.term === term);
+  function render(term) {
+    const all = rowsFor(term), stores = all.filter((r) => r.store_id !== 'ALL').sort((a, b) => a.coefficient - b.coefficient);
+    const pooled = all.find((r) => r.store_id === 'ALL');
+    $('econTitle').textContent = `${TERMS[term].label} coefficient by store`;
+    $('econUnit').textContent = TERMS[term].unit;
+    $('econPooled').textContent = pooled ? `Pooled with store fixed effects: ${usd(pooled.coefficient)} (${peq(pooled.p_value)})` : '';
+    const labels = stores.map((r) => `S${r.store_id}`), data = stores.map((r) => r.coefficient), colors = stores.map(color);
+    if (!chart) {
+      chart = makeChart('econ', 'chartEcon', {
+        type: 'bar',
+        data: {labels, datasets: [{data, backgroundColor: colors}]},
+        options: {plugins: {legend: {display: false}, tooltip: {callbacks: {
+          title: (i) => `Store ${chart.$rows[i[0].dataIndex].store_id}`,
+          label: (c) => { const r = chart.$rows[c.dataIndex]; return [`Coefficient ${usd(r.coefficient)}`, `95% CI ${usd(r.ci_lower)} to ${usd(r.ci_upper)}`, peq(r.p_value)]; }}}},
+          scales: {x: xCategories, y: yScale('Change in weekly sales ($)', (v) => usdShort(v))}},
+      });
+    } else {
+      chart.data.labels = labels; chart.data.datasets[0].data = data; chart.data.datasets[0].backgroundColor = colors; chart.update();
+    }
+    chart.$rows = stores;
+    const rows = pooled ? [pooled, ...stores] : stores;
+    if (!table) {
+      table = dataTable('tblEcon', [
+        {key: 'scope', label: 'Scope', left: true, sort: (r) => scopeNum(r.scope), firstDir: 'asc'},
+        {key: 'coefficient', label: 'Coefficient', render: (r) => usd(r.coefficient)},
+        {key: 'ci_lower', label: '95% CI', render: (r) => `${usd(r.ci_lower)} to ${usd(r.ci_upper)}`},
+        {key: 'p_value', label: 'p-value', render: (r) => pval(r.p_value), firstDir: 'asc'},
+        {key: 'r_squared', label: 'R²', render: (r) => r.r_squared.toFixed(3)},
+        {key: 'fit_quality', label: 'Fit', left: true},
+      ], rows, {defaultSort: {key: 'p_value', dir: 'asc'}});
+    } else {
+      table.setRows(rows);
+    }
+  }
+  select.addEventListener('change', () => render(select.value));
+  render(select.value);
+};
+
+PAGES.forecast = () => {
+  const metrics = DATA.forecast_metrics, preds = DATA.forecast_predictions;
+  const isNaive = (m) => m.startsWith('Seasonal');
+  const scopes = [...new Set(metrics.map((r) => r.scope))];
+  const select = $('forecastScope');
+  select.innerHTML = scopes.map((s) => `<option>${esc(s)}</option>`).join('');
+  const winsOls = countBy(metrics, (r) => r.winner && !isNaive(r.model)), winsNaive = countBy(metrics, (r) => r.winner && isNaive(r.model));
+  $('forecastWins').textContent = `Across ${scopes.length} scopes: OLS is more accurate in ${winsOls}, seasonal naive in ${winsNaive}.`;
+
+  const byScope = scopes.map((scope) => {
+    const rows = metrics.filter((r) => r.scope === scope);
+    const naive = rows.find((r) => isNaive(r.model)), ols = rows.find((r) => !isNaive(r.model));
+    return {scope, naive: naive.mape_pct, ols: ols.mape_pct, delta: ols.mape_pct - naive.mape_pct, best: ols.mape_pct < naive.mape_pct ? 'OLS' : 'Seasonal naive'};
+  });
+  let selected = 'Aggregate', chart, scopeTable;
+  const style = (m) => (isNaive(m) ? {borderColor: C.amber, borderDash: [5, 3]} : {borderColor: C.teal, borderDash: []});
+  const table = dataTable('tblForecast', [
+    {key: 'model', label: 'Model', left: true},
+    {key: 'mape_pct', label: 'MAPE', render: (r) => pct(r.mape_pct, 2), firstDir: 'asc'},
+    {key: 'rmse', label: 'RMSE', render: (r) => usd(r.rmse), firstDir: 'asc'},
+    {key: 'test_weeks', label: 'Test weeks'},
+    {key: 'train_weeks', label: 'Train weeks'},
+    {key: 'winner', label: 'Decision', left: true, sort: (r) => (r.winner ? 1 : 0), render: (r) => (r.winner ? tag('expand', 'Winner: lowest MAPE') : tag('maintain', 'Challenger'))},
+  ], [], {defaultSort: {key: 'mape_pct', dir: 'asc'}});
+
+  function render(scope) {
+    selected = scope; select.value = scope;
+    const rows = preds.filter((r) => r.scope === scope);
+    const dates = [...new Set(rows.map((r) => r.date))], models = [...new Set(rows.map((r) => r.model))];
+    const lookup = new Map(rows.map((r) => [`${r.model}|${r.date}`, r]));
+    const actual = dates.map((d) => lookup.get(`${models[0]}|${d}`).actual);
+    const datasets = [{label: 'Actual', data: actual, borderColor: C.ink, borderWidth: 2, pointRadius: 2, tension: 0.1}].concat(
+      models.map((m) => ({label: m, data: dates.map((d) => lookup.get(`${m}|${d}`).predicted), borderWidth: 1.8, pointRadius: 0, tension: 0.1, ...style(m)})));
+    $('forecastTitle').textContent = `Actual vs predicted: ${scope}`;
+    if (!chart) {
+      chart = makeChart('forecast', 'chartForecast', {
+        type: 'line', data: {labels: dates, datasets},
+        options: {interaction: {mode: 'index', intersect: false},
+          plugins: {legend: {position: 'bottom', labels: {usePointStyle: true, boxWidth: 10}}, tooltip: {callbacks: {label: (c) => `${c.dataset.label}: ${usd(c.parsed.y)}`}}},
+          scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 8, maxRotation: 0}}, y: yScale(null, (v) => usdShort(v))}},
+      });
+    } else {
+      chart.data.labels = dates; chart.data.datasets = datasets; chart.update();
+    }
+    table.setRows(metrics.filter((r) => r.scope === scope));
+    if (scopeTable) scopeTable.refresh();
+  }
+  scopeTable = dataTable('tblScopes', [
+    {key: 'scope', label: 'Scope', left: true, sort: (r) => scopeNum(r.scope), firstDir: 'asc'},
+    {key: 'naive', label: 'Seasonal naive MAPE', render: (r) => pct(r.naive, 2), firstDir: 'asc'},
+    {key: 'ols', label: 'OLS MAPE', render: (r) => pct(r.ols, 2), firstDir: 'asc'},
+    {key: 'delta', label: 'Δ (OLS − naive)', render: (r) => `${r.delta > 0 ? '+' : ''}${r.delta.toFixed(2)} pp`, firstDir: 'asc'},
+    {key: 'best', label: 'More accurate', left: true, render: (r) => tag(r.best === 'OLS' ? 'expand' : 'nominal', r.best)},
+  ], byScope, {defaultSort: {key: 'scope', dir: 'asc'}, rowKey: (r) => r.scope, isSelected: (r) => r.scope === selected,
+    onRowActivate: (r) => { render(r.scope); $('forecastTitle').scrollIntoView({behavior: 'smooth', block: 'center'}); }});
+  select.addEventListener('change', () => render(select.value));
+  render(selected);
+};
+
+PAGES.stores = () => {
+  const FILTERS = [['ALL', 'All'], ...Object.entries(REC).map(([k, v]) => [k, v.label])];
+  const rows = seg.map((r) => ({...r, evidence: evidence(r.store_id)}));
+  const state = {filter: 'ALL', q: ''};
+  const chips = $('storeFilters');
+  const table = dataTable('tblStores', [
+    {key: 'store_id', label: 'Store', left: true, render: (r) => `Store ${r.store_id}`, firstDir: 'asc'},
+    {key: 'avg_weekly_sales', label: 'Avg weekly sales', render: (r) => usd(r.avg_weekly_sales)},
+    {key: 'coeff_of_variation_pct', label: 'CoV %', render: (r) => pct(r.coeff_of_variation_pct)},
+    {key: 'holiday_lift_pct', label: 'Holiday lift %', render: (r) => pct(r.holiday_lift_pct)},
+    {key: 'size_quartile', label: 'Size', firstDir: 'asc', render: (r) => `Q${r.size_quartile}`},
+    {key: 'evidence', label: 'Evidence', left: true, sort: (r) => r.evidence.rank, render: (r) => tag(r.evidence.cls, r.evidence.label)},
+    {key: 'recommendation', label: 'Recommendation', left: true, render: (r) => tag(REC[r.recommendation].cls, REC[r.recommendation].label)},
+  ], rows, {defaultSort: {key: 'holiday_lift_pct', dir: 'desc'}});
+  const matching = () => rows.filter((r) => (state.filter === 'ALL' || r.recommendation === state.filter) && (!state.q || String(r.store_id).includes(state.q)));
+  function apply() {
+    const m = matching();
+    table.setRows(m);
+    $('storeCount').textContent = `Showing ${m.length} of ${rows.length} stores`;
+    chips.innerHTML = FILTERS.map(([k, label]) => {
+      const n = k === 'ALL' ? rows.length : countBy(rows, (r) => r.recommendation === k);
+      return `<button type="button" data-f="${k}" aria-pressed="${state.filter === k}">${esc(label)} (${n})</button>`;
+    }).join('');
+  }
+  chips.addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) { state.filter = b.dataset.f; apply(); chips.querySelector(`[data-f="${state.filter}"]`).focus(); } });
+  $('storeSearch').addEventListener('input', (e) => { state.q = e.target.value.trim(); apply(); });
+  $('storeExport').addEventListener('click', () => {
+    const head = ['store_id', 'avg_weekly_sales', 'coeff_of_variation_pct', 'holiday_lift_pct', 'size_quartile', 'evidence', 'recommendation'];
+    const lines = [head.join(',')].concat(table.getView().map((r) => [r.store_id, r.avg_weekly_sales, r.coeff_of_variation_pct, r.holiday_lift_pct, r.size_quartile, r.evidence.label, REC[r.recommendation].label].join(',')));
+    const url = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], {type: 'text/csv;charset=utf-8'}));
+    const a = Object.assign(document.createElement('a'), {href: url, download: 'walmart_store_recommendations.csv'});
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+  apply();
+};
+
+PAGES.pilot = () => {
+  const controls = DATA.pilot_controls, trends = DATA.pilot_parallel_trends, did = DATA.pilot_did[0], power = DATA.pilot_power;
+  const treat = controls[0].treatment_store;
+  const selected = controls.filter((r) => r.selected_control);
+  const holds = countBy(trends, (r) => r.parallel_trends_holds_05);
+  const store7 = DATA.holiday_impact.find((r) => r.store_id === treat);
+  const target = power.reduce((best, r) => (Math.abs(r.target_lift_pct - store7.holiday_lift_pct) < Math.abs(best.target_lift_pct - store7.holiday_lift_pct) ? r : best));
+  const cards = [
+    {k: 'Treatment store', big: `Store ${treat}`, p: `Highest descriptive holiday lift (${spct(store7.holiday_lift_pct)}).`},
+    {k: 'Matched controls', big: selected.map((r) => r.store_id).join(', '), p: `Top ${selected.length} of ${controls.length} candidates by trend correlation and sales-level similarity.`},
+    {k: 'Parallel trends', big: `${holds} / ${trends.length}`, p: 'Placebo checks hold at p ≥ 0.05 across historical holiday events. Failures concentrate in the weakest-matched control.'},
+    {k: 'Placebo DiD', big: `${did.did_estimate < 0 ? '-' : '+'}${usdShort(Math.abs(did.did_estimate))}`, p: `Per week, 95% CI ${usd(did.did_ci_lower)} to ${usd(did.did_ci_upper)}, ${peq(did.did_p_value)}. Not significant, as expected for a diagnostic.`},
+  ];
+  $('pilotCards').innerHTML = cards.map((c) => `<div class="card finding"><div class="kicker">${c.k}</div><div class="big" style="font-size:${c.big.length > 12 ? 18 : 26}px">${esc(c.big)}</div><p>${c.p}</p></div>`).join('');
+
+  makeChart('pilot', 'chartPower', {
+    type: 'bar',
+    data: {labels: power.map((r) => `${r.target_lift_pct}%`), datasets: [
+      {type: 'bar', label: 'Required flagged weeks per arm', data: power.map((r) => r.required_weeks_per_arm), backgroundColor: power.map((r) => (r.adequately_powered ? C.teal : C.grey)), order: 2},
+      {type: 'line', label: 'Flagged weeks available', data: power.map((r) => r.current_flagged_weeks), borderColor: C.red, borderWidth: 2, borderDash: [6, 3], pointRadius: 0, order: 1},
+    ]},
+    options: {plugins: {legend: {display: false}, tooltip: {callbacks: {label: (c) => `${c.dataset.label}: ${c.parsed.y}`}}},
+      scales: {x: {grid: {display: false}, title: {display: true, text: 'Target lift'}}, y: yScale('Flagged weeks', (v) => v, {beginAtZero: true})}},
+  });
+  dataTable('tblPower', [
+    {key: 'target_lift_pct', label: 'Target lift', render: (r) => `${r.target_lift_pct}%`, firstDir: 'asc'},
+    {key: 'cohens_d', label: "Cohen's d", render: (r) => r.cohens_d.toFixed(2)},
+    {key: 'required_weeks_per_arm', label: 'Weeks needed', firstDir: 'asc'},
+    {key: 'current_flagged_weeks', label: 'Weeks available'},
+    {key: 'adequately_powered', label: 'Powered', left: true, sort: (r) => (r.adequately_powered ? 1 : 0), render: (r) => (r.adequately_powered ? tag('expand', 'Yes') : tag('maintain', 'No'))},
+  ], power, {defaultSort: {key: 'target_lift_pct', dir: 'asc'}});
+
+  const perControl = selected.map((c) => {
+    const t = trends.filter((r) => r.control_store === c.store_id);
+    return {control_store: c.store_id, events: t.length, holds: countBy(t, (r) => r.parallel_trends_holds_05), min_p: Math.min(...t.map((r) => r.interaction_p_value))};
+  });
+  dataTable('tblTrends', [
+    {key: 'control_store', label: 'Control', left: true, render: (r) => `Store ${r.control_store}`, firstDir: 'asc'},
+    {key: 'events', label: 'Events tested'},
+    {key: 'holds', label: 'Hold at 5%', render: (r) => `${r.holds} / ${r.events}`},
+    {key: 'min_p', label: 'Lowest p', render: (r) => pval(r.min_p), firstDir: 'asc'},
+  ], perControl, {defaultSort: {key: 'control_store', dir: 'asc'}});
+
+  dataTable('tblControls', [
+    {key: 'rank', label: 'Rank', firstDir: 'asc', sort: (r) => controls.indexOf(r), render: (r) => controls.indexOf(r) + 1},
+    {key: 'store_id', label: 'Store', left: true, render: (r) => `Store ${r.store_id}`, firstDir: 'asc'},
+    {key: 'trend_correlation', label: 'Trend correlation', render: (r) => r.trend_correlation.toFixed(3)},
+    {key: 'level_gap_pct', label: 'Sales-level gap', render: (r) => pct(r.level_gap_pct), firstDir: 'asc'},
+    {key: 'rank_score', label: 'Rank score', render: (r) => r.rank_score.toFixed(3)},
+    {key: 'selected_control', label: 'Selected', left: true, sort: (r) => (r.selected_control ? 1 : 0), render: (r) => (r.selected_control ? tag('expand', 'Control') : '')},
+  ], controls, {defaultSort: {key: 'rank', dir: 'asc'}});
+};
+
+/* ---------- tabs, deep links, keyboard ---------- */
+const tabs = [...document.querySelectorAll('nav.tabs [role="tab"]')];
+const names = tabs.map((t) => t.dataset.page);
+const ready = new Set();
+function show(name, {updateHash = true, focus = false} = {}) {
+  if (!names.includes(name)) name = names[0];
+  tabs.forEach((t) => {
+    const on = t.dataset.page === name;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    $('page-' + t.dataset.page).hidden = !on;
+    if (on && focus) t.focus();
+  });
+  if (!ready.has(name)) { ready.add(name); PAGES[name](); }
+  requestAnimationFrame(() => (pageCharts[name] || []).forEach((c) => c.resize()));
+  if (updateHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+}
+tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.page)));
+document.querySelector('nav.tabs').addEventListener('keydown', (e) => {
+  const i = names.indexOf(document.activeElement.dataset.page);
+  if (i < 0) return;
+  const next = {ArrowRight: (i + 1) % names.length, ArrowLeft: (i + names.length - 1) % names.length, Home: 0, End: names.length - 1}[e.key];
+  if (next == null) return;
+  e.preventDefault(); show(names[next], {focus: true});
+});
+window.addEventListener('hashchange', () => show(location.hash.slice(1), {updateHash: false}));
+show(location.hash.slice(1), {updateHash: false});
+})();
+</script>
+</body>
+</html>
