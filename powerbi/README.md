@@ -8,6 +8,10 @@ A two-page Power BI report on the same Walmart weekly-sales data used in the res
 | **Sales Overview** | Total Sales, Avg Weekly Sales, Holiday Lift % and Number of Stores; weekly sales over time with holiday weeks marked; top 10 stores by total sales; slicers for Year, Store and Week Type |
 | **Holiday Impact** | Average weekly sales by holiday against the regular-week average; average weekly sales by month |
 
+![Sales Overview page](screenshots/sales-overview.png)
+
+![Holiday Impact page](screenshots/holiday-impact.png)
+
 ## What is in this folder
 
 ```
@@ -17,7 +21,8 @@ powerbi/
 │   └── definition/
 │       ├── expressions.tmdl              # DataFolderUrl parameter (where Walmart.csv is read from)
 │       └── tables/Walmart.tmdl           # Power Query steps, columns and measures
-└── WalmartHolidaySales.Report/           # report: 2 pages, visuals, colour theme (PBIR)
+├── WalmartHolidaySales.Report/           # report: 2 pages, visuals, colour theme (PBIR)
+└── screenshots/                          # the two page images shown in this README
 ```
 
 It is a Power BI Project (`.pbip`): every part is a plain text file, so changes show up in Git diffs.

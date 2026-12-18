@@ -117,6 +117,19 @@ Full results: [dashboard/data/causal_pilot_design.csv](dashboard/data/causal_pil
 
 Not every stakeholder wants to open a Python environment or an HTML file. `scripts/build_excel_report.py` regenerates [dashboard/Walmart_Executive_Report.xlsx](dashboard/Walmart_Executive_Report.xlsx) alongside the dashboard: an Executive Summary sheet plus five data sheets (holiday impact, store segmentation, statistical tests, power analysis, forecast metrics), each with a styled header row, frozen header, autofilter, and conditional highlighting on the significance/power-adequacy flags -- built the way a business analyst would hand off a tracker, not just a data dump.
 
+## Power BI Dashboard
+
+The same data is also modelled in Power BI. [powerbi/](powerbi/) is a Power BI Project (`.pbip`) with a Power Query cleaning step, DAX measures and a two-page report. Open `powerbi/WalmartHolidaySales.pbip` in Power BI Desktop, click **Refresh**, and every visual fills in. Full guide: [powerbi/README.md](powerbi/README.md).
+
+![Power BI Sales Overview page](powerbi/screenshots/sales-overview.png)
+
+![Power BI Holiday Impact page](powerbi/screenshots/holiday-impact.png)
+
+- **Sales Overview** -- Total Sales, Avg Weekly Sales, Holiday Lift % and Number of Stores; weekly sales over time with holiday weeks in amber; top 10 stores; slicers for Year, Store and Week Type.
+- **Holiday Impact** -- average weekly sales by holiday against the regular-week average, and average weekly sales by month.
+- **Measures** -- Total Sales, Avg Weekly Sales (per store-week), Holiday Avg, Regular Avg, Holiday Lift % and Number of Stores, plus one helper that marks holiday weeks on the line chart. There is no year-over-year growth because 2010 and 2012 are partial years.
+- **Matches the Python pipeline** -- $6.74B total sales, 7.84% holiday lift, and a Thanksgiving week averaging $1.47M per store against $1.04M for a regular week. `python qa/powerbi_reconcile.py` re-derives these from the CSV.
+
 ## Run it yourself
 
 ### Requirements
@@ -176,6 +189,7 @@ walmart-holiday-decision-science/
 ├── data/                  # Kaggle source CSV; SQLite DB is regenerated and ignored
 ├── docs/                  # Methodology, QA notes, pilot design and one-page decision brief
 ├── frontend/              # Dashboard source: HTML/JS template, vendored Chart.js, fonts
+├── powerbi/               # Power BI Project (.pbip): data model, two-page report, screenshots
 ├── qa/                    # Independent result and presentation-contract checks
 ├── scripts/               # Load, orchestration, dashboard, PDF and Excel builders
 ├── sql/                   # CTE/window analyses and reporting views
@@ -220,4 +234,4 @@ The next data investment should add SKU-level price, units, markdown depth, marg
 
 ## Tech stack
 
-`Python` · `Pandas` · `SciPy` · `Statsmodels` · `SQL` · `SQLite` · `Pytest` · `Playwright` · `HTML` · `CSS` · `JavaScript` · `Chart.js` · `ReportLab` · `openpyxl` · `GitHub Actions` · `GitHub Pages`
+`Python` · `Pandas` · `SciPy` · `Statsmodels` · `SQL` · `SQLite` · `Pytest` · `Playwright` · `HTML` · `CSS` · `JavaScript` · `Chart.js` · `Power BI` · `DAX` · `Power Query` · `ReportLab` · `openpyxl` · `GitHub Actions` · `GitHub Pages`
