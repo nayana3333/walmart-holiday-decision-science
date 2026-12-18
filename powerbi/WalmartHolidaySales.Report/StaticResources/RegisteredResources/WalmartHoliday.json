@@ -1,0 +1,39 @@
+{
+  "name": "Walmart Holiday",
+  "dataColors": [
+    "#0E7C7B",
+    "#C97F0A",
+    "#51606F",
+    "#B23B3B",
+    "#6FB5B4",
+    "#E3B766",
+    "#0B1D33",
+    "#9AA5B1"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#0B1D33",
+  "tableAccent": "#0E7C7B",
+  "good": "#0E7C7B",
+  "neutral": "#C97F0A",
+  "bad": "#B23B3B",
+  "maximum": "#0E7C7B",
+  "center": "#C97F0A",
+  "minimum": "#E3F1F0",
+  "textClasses": {
+    "title": {
+      "fontSize": 12,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#0B1D33"
+    },
+    "label": {
+      "fontSize": 10,
+      "fontFace": "Segoe UI",
+      "color": "#51606F"
+    },
+    "callout": {
+      "fontSize": 28,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#0B1D33"
+    }
+  }
+}

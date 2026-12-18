@@ -1,0 +1,201 @@
+table Walmart
+	lineageTag: 87e14bad-3000-5352-bde4-7e77a5cfece9
+
+	/// All sales in the current filter context.
+	measure 'Total Sales' = SUM ( Walmart[Weekly_Sales] )
+		formatString: \$#,0
+		lineageTag: b6566afc-67db-5b5d-b8df-1e6c24ba781e
+
+	/// Average of one store-week (one row = one store in one week).
+	measure 'Avg Weekly Sales' = AVERAGE ( Walmart[Weekly_Sales] )
+		formatString: \$#,0
+		lineageTag: 43d91c07-6764-510a-a0e3-78fa1c25b64d
+
+	/// Average store-week sales in holiday weeks only.
+	measure 'Holiday Avg' = CALCULATE ( [Avg Weekly Sales], Walmart[Week Type] = "Holiday" )
+		formatString: \$#,0
+		lineageTag: c3563b20-b3fe-50dd-b617-36f2205ad0e1
+
+	/// Average store-week sales in regular (non-holiday) weeks only.
+	measure 'Regular Avg' = CALCULATE ( [Avg Weekly Sales], Walmart[Week Type] = "Regular" )
+		formatString: \$#,0
+		lineageTag: 49528d95-4565-570e-8db6-ff61ec41ea9b
+
+	/// How much higher a holiday store-week is than a regular store-week.
+	measure 'Holiday Lift %' = DIVIDE ( [Holiday Avg] - [Regular Avg], [Regular Avg] )
+		formatString: 0.00%
+		lineageTag: 0e218b5a-b695-5dfd-a9bc-1372960c7b90
+
+	/// Count of distinct stores in the current filter context.
+	measure 'Number of Stores' = DISTINCTCOUNT ( Walmart[Store] )
+		formatString: 0
+		lineageTag: b86f1ea0-4fdb-5ec6-a76d-ea92a23baf00
+
+	/// Helper for the line chart: total sales, shown only in holiday weeks (draws the amber markers).
+	measure 'Holiday Week Sales' = CALCULATE ( [Total Sales], Walmart[Week Type] = "Holiday" )
+		formatString: \$#,0
+		lineageTag: 055fd044-a478-5885-9cf4-a89b1b9c1e9b
+
+	column Store
+		dataType: int64
+		formatString: 0
+		lineageTag: 79745615-ff0d-5187-bfda-447cae0c99da
+		summarizeBy: none
+		sourceColumn: Store
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date
+		dataType: dateTime
+		formatString: dd-MMM-yyyy
+		lineageTag: 29cc43b2-7f38-53fc-b87a-2f503d404d16
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation PBI_FormatHint = {"isDateTimeCustom":true}
+
+	column Weekly_Sales
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: aee58446-6f54-5be7-a76e-f5c4fd4528bb
+		summarizeBy: sum
+		sourceColumn: Weekly_Sales
+
+		annotation SummarizationSetBy = Automatic
+
+	column Holiday_Flag
+		dataType: int64
+		formatString: 0
+		lineageTag: 69c1732a-1aea-5e6f-a5e7-0634eddd74b1
+		summarizeBy: none
+		sourceColumn: Holiday_Flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column Temperature
+		dataType: double
+		formatString: 0.00
+		lineageTag: f28e84bf-426a-51ec-830a-8ff09e1b10b4
+		summarizeBy: none
+		sourceColumn: Temperature
+
+		annotation SummarizationSetBy = Automatic
+
+	column Fuel_Price
+		dataType: double
+		formatString: 0.000
+		lineageTag: 6dd6d1cf-5a57-5d75-908e-8fbcfc0f5949
+		summarizeBy: none
+		sourceColumn: Fuel_Price
+
+		annotation SummarizationSetBy = Automatic
+
+	column CPI
+		dataType: double
+		formatString: 0.000
+		lineageTag: 2daa4abd-f032-509a-9d78-e46b5ecf559b
+		summarizeBy: none
+		sourceColumn: CPI
+
+		annotation SummarizationSetBy = Automatic
+
+	column Unemployment
+		dataType: double
+		formatString: 0.000
+		lineageTag: f1f5f1f0-b991-5aa5-a1b7-e1afecaa89ae
+		summarizeBy: none
+		sourceColumn: Unemployment
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 7aad8923-8492-51ec-9cf1-0b37100e6b00
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: int64
+		formatString: 0
+		lineageTag: cac78392-6071-5b73-b393-6351e7fb870d
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Name'
+		dataType: string
+		lineageTag: 96ceaac5-1cf1-55f6-90b1-4842bf5998aa
+		summarizeBy: none
+		sourceColumn: Month Name
+		sortByColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Week Type'
+		dataType: string
+		lineageTag: 220b2279-780b-567f-927e-9ebbcc836ebf
+		summarizeBy: none
+		sourceColumn: Week Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Holiday Name'
+		dataType: string
+		lineageTag: 724a5bf9-0042-5d69-b3ff-6154bf76392f
+		summarizeBy: none
+		sourceColumn: Holiday Name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Walmart = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(
+				        Web.Contents(DataFolderUrl, [RelativePath = "Walmart.csv"]),
+				        [Delimiter = ",", Columns = 8, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				    ),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    DateAsDate = Table.TransformColumns(
+				        PromotedHeaders,
+				        {{"Date", each Date.FromText(_, [Format = "dd-MM-yyyy", Culture = "en-US"]), type date}}
+				    ),
+				    ChangedTypes = Table.TransformColumnTypes(
+				        DateAsDate,
+				        {{"Store", Int64.Type}, {"Weekly_Sales", type number}, {"Holiday_Flag", Int64.Type},
+				         {"Temperature", type number}, {"Fuel_Price", type number}, {"CPI", type number},
+				         {"Unemployment", type number}},
+				        "en-US"
+				    ),
+				    AddedYear = Table.AddColumn(ChangedTypes, "Year", each Date.Year([Date]), Int64.Type),
+				    AddedMonth = Table.AddColumn(AddedYear, "Month", each Date.Month([Date]), Int64.Type),
+				    AddedMonthName = Table.AddColumn(
+				        AddedMonth, "Month Name", each Date.ToText([Date], [Format = "MMMM", Culture = "en-US"]), type text
+				    ),
+				    AddedWeekType = Table.AddColumn(
+				        AddedMonthName, "Week Type", each if [Holiday_Flag] = 1 then "Holiday" else "Regular", type text
+				    ),
+				    AddedHolidayName = Table.AddColumn(
+				        AddedWeekType,
+				        "Holiday Name",
+				        each
+				            if [Holiday_Flag] <> 1 then "None"
+				            else if [Month] = 2 then "Super Bowl"
+				            else if [Month] = 9 then "Labor Day"
+				            else if [Month] = 11 then "Thanksgiving"
+				            else if [Month] = 12 then "Week after Christmas"
+				            else "Other holiday",
+				        type text
+				    )
+				in
+				    AddedHolidayName
+
+	annotation PBI_ResultType = Table

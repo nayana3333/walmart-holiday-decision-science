@@ -14,3 +14,10 @@
 dashboard/Walmart_Dashboard.html linguist-generated=true
 frontend/vendor/* linguist-vendored=true
 frontend/fonts/* linguist-vendored=true
+
+# Power BI project files
+*.tmdl text eol=lf
+*.pbip text eol=lf
+*.pbir text eol=lf
+*.pbism text eol=lf
+*.pbix binary

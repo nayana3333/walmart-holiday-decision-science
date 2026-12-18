@@ -1,0 +1,5 @@
+/// Folder (URL) that holds Walmart.csv. To read a local copy instead, see powerbi/README.md.
+expression DataFolderUrl = "https://raw.githubusercontent.com/nayana3333/walmart-holiday-decision-science/main/data/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 30cc5b42-872d-5abc-851e-1b847fd919b4
+
+	annotation PBI_ResultType = Text
