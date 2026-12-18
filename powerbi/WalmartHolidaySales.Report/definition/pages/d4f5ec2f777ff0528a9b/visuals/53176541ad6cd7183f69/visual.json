@@ -3,9 +3,9 @@
   "name": "53176541ad6cd7183f69",
   "position": {
     "x": 24,
-    "y": 12,
+    "y": 10,
     "z": 1000,
-    "height": 60,
+    "height": 70,
     "width": 640,
     "tabOrder": 1000
   },
@@ -22,7 +22,7 @@
                     "value": "Walmart Holiday Sales",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "20pt",
+                      "fontSize": "18pt",
                       "color": "#0B1D33"
                     }
                   }

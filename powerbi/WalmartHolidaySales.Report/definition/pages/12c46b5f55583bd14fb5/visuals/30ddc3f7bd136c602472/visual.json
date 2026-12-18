@@ -3,9 +3,9 @@
   "name": "30ddc3f7bd136c602472",
   "position": {
     "x": 24,
-    "y": 12,
+    "y": 10,
     "z": 1000,
-    "height": 60,
+    "height": 68,
     "width": 900,
     "tabOrder": 1000
   },
@@ -22,7 +22,7 @@
                     "value": "Holiday Impact",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "20pt",
+                      "fontSize": "18pt",
                       "color": "#0B1D33"
                     }
                   }
